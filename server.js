@@ -10,9 +10,7 @@ const SiteSettings = require('./models/SiteSettings');
 
 const app = express();
 
-connectDB().then(() => {
-  seedInitialData();
-});
+connectDB().then(() => { seedInitialData(); });
 
 app.use(cors());
 app.use(express.json());
@@ -22,25 +20,23 @@ app.use(express.static(path.join(__dirname, 'public'), { index: false }));
 app.use('/api/public', require('./routes/publicRoutes'));
 app.use('/api/student', require('./routes/studentRoutes'));
 app.use('/api/admin', require('./routes/adminRoutes'));
+app.use('/api/erp', require('./routes/erpRoutes'));
 
-// PWA SVG Icon
 app.get('/icon.svg', (req, res) => {
   res.type('image/svg+xml').send(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#4338ca"/><text x="50%" y="56%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-weight="900" font-size="110">T</text></svg>`);
 });
 
-// Robots.txt for Google SEO
 app.get('/robots.txt', (req, res) => {
   const baseUrl = `${req.protocol}://${req.get('host')}`;
   res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: ${baseUrl}/sitemap.xml\n`);
 });
 
-// Dynamic Sitemap.xml for All Kanpur SEO Pages
 app.get('/sitemap.xml', async (req, res) => {
   const baseUrl = `${req.protocol}://${req.get('host')}`;
   const staticUrls = [
     '', '/services', '/boys-hostel', '/girls-hostel', '/library', '/restaurant', '/bhojnalaya',
     '/boys-hostel-in-kanpur', '/girls-hostel-in-kanpur', '/library-in-kanpur',
-    '/mess-tiffin-in-kanpur', '/neet-iit-coaching-kanpur', '/coaching',
+    '/mess-tiffin-in-kanpur', '/neet-iit-coaching-kanpur', '/coaching', '/test-series',
     '/offers', '/updates', '/gallery', '/track', '/student', '/profile', '/contact'
   ];
   let serviceSlugs = [];
@@ -50,10 +46,7 @@ app.get('/sitemap.xml', async (req, res) => {
   } catch (e) {}
 
   const allUrls = [...new Set([...staticUrls, ...serviceSlugs])];
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${allUrls.map(u => `  <url><loc>${baseUrl}${u}</loc><changefreq>daily</changefreq><priority>${u === '' ? '1.0' : '0.8'}</priority></url>`).join('\n')}
-</urlset>`;
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${allUrls.map(u => `  <url><loc>${baseUrl}${u}</loc><changefreq>daily</changefreq><priority>${u === '' ? '1.0' : '0.8'}</priority></url>`).join('\n')}\n</urlset>`;
   res.type('application/xml').send(xml);
 });
 
@@ -61,38 +54,14 @@ app.get(['/admin', '/admin/*'], (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'admin.html'));
 });
 
-// Dynamic Kanpur SEO Meta Injection
 const SEO_MAP = {
-  'boys-hostel': {
-    title: 'Best Boys Hostel in Kakadeo & Kanpur | Topper Boys Hostel - AC Rooms, Wi-Fi, Veg Mess',
-    desc: 'Topper Boys Hostel in Kakadeo Kanpur near NEET & IIT coaching. AC/Non-AC rooms, 24x7 Wi-Fi, CCTV security, RO water & pure veg ghar jaisa khana.',
-    keywords: 'boys hostel in kanpur, boys hostel in kakadeo kanpur, topper boys hostel, best hostel near allen aakash kanpur, pg for boys in kanpur'
-  },
-  'girls-hostel': {
-    title: 'Best Safe Girls Hostel in Kakadeo & Kanpur | Topper Girls Hostel - Lady Warden, CCTV',
-    desc: '100% safe & secure Topper Girls Hostel in Kakadeo Kanpur. 24x7 lady warden, biometric entry, CCTV, pure veg mess & study-friendly environment.',
-    keywords: 'girls hostel in kanpur, safe girls hostel in kakadeo kanpur, topper girls hostel, girls pg near coaching kakadeo kanpur'
-  },
-  'library': {
-    title: 'Best AC Study Library in Kakadeo & Kanpur | Topper Library - Cabins, Wi-Fi, 24x7 Study',
-    desc: 'Peaceful AC self-study library in Kakadeo Kanpur for NEET, IIT-JEE & UPSC aspirants. Personal desk, high-speed Wi-Fi, locker & morning/evening/night shifts.',
-    keywords: 'best library in kanpur, ac library in kakadeo kanpur, study hall in kanpur, topper library kanpur, 24x7 library near kalyanpur rawatpur'
-  },
-  'bhojnalaya': {
-    title: 'Best Student Mess, Tiffin & Bhojnalaya in Kanpur | Topper Pure Veg Ghar Jaisa Khana',
-    desc: 'Topper Bhojnalaya & Restaurant in Kakadeo Kanpur. Pure veg hygienic ghar jaisa khana, monthly student mess plans, daily tiffin service & budget thali.',
-    keywords: 'best mess in kakadeo kanpur, tiffin service in kanpur, bhojnalaya in kanpur, pure veg student mess kanpur, topper bhojnalaya'
-  },
-  'restaurant': {
-    title: 'Topper Restaurant Kakadeo Kanpur | Hygienic & Student Budget Food',
-    desc: 'Topper Restaurant in Kakadeo Kanpur serving hygienic North Indian, Chinese, combos & healthy meals at student-friendly prices.',
-    keywords: 'best student restaurant kakadeo kanpur, topper restaurant kanpur, budget food near kakadeo'
-  },
-  'coaching': {
-    title: 'Best NEET & IIT-JEE Coaching Admission Guide in Kanpur | Kakadeo Fee Discount & Hostel',
-    desc: 'Complete Kanpur NEET & IIT-JEE coaching admission guide in Kakadeo, Kalyanpur & Swaroop Nagar. Get right batch counseling, scholarship info & hostel combo.',
-    keywords: 'neet coaching in kanpur, iit jee coaching in kanpur, kakadeo coaching kanpur admission, best coaching center in kanpur'
-  }
+  'boys-hostel': { title: 'Best Boys Hostel in Kakadeo & Kanpur | Topper Boys Hostel - AC Rooms, Wi-Fi, Veg Mess', desc: 'Topper Boys Hostel in Kakadeo Kanpur near NEET & IIT coaching. AC/Non-AC rooms, 24x7 Wi-Fi, CCTV security, RO water & pure veg khana.', keywords: 'boys hostel in kanpur, boys hostel in kakadeo kanpur, topper boys hostel, best pg for boys in kanpur' },
+  'girls-hostel': { title: 'Best Safe Girls Hostel in Kakadeo & Kanpur | Topper Girls Hostel - Lady Warden, CCTV', desc: '100% safe & secure Topper Girls Hostel in Kakadeo Kanpur. 24x7 lady warden, biometric entry, CCTV & pure veg mess.', keywords: 'girls hostel in kanpur, safe girls hostel in kakadeo kanpur, topper girls hostel' },
+  'library': { title: 'Best AC Study Library in Kakadeo & Kanpur | Topper Library - Cabins, Wi-Fi', desc: 'Peaceful AC self-study library in Kakadeo Kanpur for NEET, IIT-JEE & UPSC aspirants.', keywords: 'best library in kanpur, ac library in kakadeo kanpur, study hall in kanpur, topper library kanpur' },
+  'bhojnalaya': { title: 'Best Student Mess, Tiffin & Bhojnalaya in Kanpur | Topper Pure Veg Khana', desc: 'Topper Bhojnalaya in Kakadeo Kanpur. Pure veg hygienic ghar jaisa khana, monthly mess plans & daily tiffin.', keywords: 'best mess in kakadeo kanpur, tiffin service in kanpur, bhojnalaya in kanpur' },
+  'restaurant': { title: 'Topper Restaurant Kakadeo Kanpur | Order Online to Hostel Room & Library Seat', desc: 'Order tasty, hygienic combos, snacks, tea & thali from Topper Restaurant straight to your Hostel Room or Library Seat.', keywords: 'student restaurant kakadeo kanpur, topper restaurant kanpur' },
+  'coaching': { title: 'Best NEET & IIT-JEE Coaching Admission Guide in Kanpur | Kakadeo Fee Discount & Test Series', desc: 'Complete Kanpur NEET & IIT-JEE coaching admission guide in Kakadeo, Kalyanpur & Swaroop Nagar.', keywords: 'neet coaching in kanpur, iit jee coaching in kanpur, kakadeo coaching kanpur' },
+  'test-series': { title: 'Free Online NEET & IIT-JEE Test Series Kanpur | Topper Scholarship Test & Rank', desc: 'Attempt live NEET & IIT-JEE mock tests online, check All-Kanpur rank and win hostel & coaching fee scholarships.', keywords: 'neet test series kanpur, iit mock test kanpur, topper scholarship test' }
 };
 
 app.get('*', async (req, res) => {
@@ -102,8 +71,8 @@ app.get('*', async (req, res) => {
     const cleanPath = req.path.toLowerCase().replace(/^\/+|\/+$/g, '');
 
     let seo = {
-      title: 'TOPPER Kanpur | Best Boys & Girls Hostel, AC Library, Bhojnalaya & NEET/IIT Coaching Guide',
-      desc: 'TOPPER Kanpur is Kakadeo & Kanpur’s #1 student hub for Boys Hostel, Girls Hostel, AC Study Library, Pure Veg Bhojnalaya Mess, Restaurant & NEET/IIT Coaching Admission Guide.',
+      title: 'TOPPER Kanpur | Best Boys & Girls Hostel, AC Library, Bhojnalaya, Restaurant & NEET/IIT Hub',
+      desc: 'TOPPER Kanpur is Kakadeo & Kanpur’s #1 student hub for Boys Hostel, Girls Hostel, AC Study Library, Pure Veg Bhojnalaya Mess, Restaurant, Test Series & Coaching Admission Guide.',
       keywords: 'topper kanpur, hostel in kanpur, kakadeo kanpur hostel, girls hostel kanpur, ac library kanpur, mess tiffin kanpur, neet iit coaching kanpur, kalyanpur rawatpur swaroop nagar hostel'
     };
 
@@ -112,27 +81,18 @@ app.get('*', async (req, res) => {
     else if (cleanPath.includes('library')) seo = SEO_MAP['library'];
     else if (cleanPath.includes('bhojnalaya') || cleanPath.includes('mess-tiffin')) seo = SEO_MAP['bhojnalaya'];
     else if (cleanPath.includes('restaurant')) seo = SEO_MAP['restaurant'];
+    else if (cleanPath.includes('test-series')) seo = SEO_MAP['test-series'];
     else if (cleanPath.includes('coaching') || cleanPath.includes('neet') || cleanPath.includes('iit')) seo = SEO_MAP['coaching'];
 
-    const settings = await SiteSettings.findOne().select('phone address brandName logoUrl');
+    const settings = await SiteSettings.findOne().select('phone address brandName');
     const baseUrl = `${req.protocol}://${req.get('host')}`;
     const fullUrl = `${baseUrl}${req.originalUrl}`;
 
     const schemaJson = {
-      '@context': 'https://schema.org',
-      '@type': 'LocalBusiness',
-      name: settings?.brandName || 'TOPPER Kanpur',
-      description: seo.desc,
-      url: baseUrl,
+      '@context': 'https://schema.org', '@type': 'LocalBusiness',
+      name: settings?.brandName || 'TOPPER Kanpur', description: seo.desc, url: baseUrl,
       telephone: settings?.phone || '+919876543210',
-      address: {
-        '@type': 'PostalAddress',
-        streetAddress: settings?.address || 'Kakadeo Coaching Mandi',
-        addressLocality: 'Kanpur',
-        addressRegion: 'UP',
-        postalCode: '208025',
-        addressCountry: 'IN'
-      },
+      address: { '@type': 'PostalAddress', streetAddress: settings?.address || 'Kakadeo Coaching Mandi', addressLocality: 'Kanpur', addressRegion: 'UP', postalCode: '208025', addressCountry: 'IN' },
       areaServed: ['Kakadeo', 'Kanpur', 'Kalyanpur', 'Rawatpur', 'Swaroop Nagar', 'Gumti No. 5', 'Govind Nagar', 'Civil Lines', 'Barra', 'Kidwai Nagar']
     };
 
@@ -158,6 +118,4 @@ app.get('*', async (req, res) => {
 });
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`🚀 TOPPER Server running on port ${PORT}`);
-});
+app.listen(PORT, () => { console.log(`🚀 TOPPER Server running on port ${PORT}`); });
