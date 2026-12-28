@@ -22,6 +22,7 @@ const PushSubscription = require('../models/PushSubscription');
 
 const makeSlug = (str = '') => str.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
+// 1. Admin Login & Password
 router.post('/login', async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -46,12 +47,13 @@ router.post('/change-password', auth, async (req, res) => {
   } catch (err) { res.status(500).json({ message: err.message }); }
 });
 
+// 2. Media Upload (Photo / Video)
 router.post('/upload', auth, upload.single('image'), (req, res) => {
   if (!req.file) return res.status(400).json({ message: 'File select nahi ki gayi' });
   res.json({ url: req.file.path });
 });
 
-// Phone Chrome Web Push Subscription
+// 3. Direct Phone Chrome Web Push Notification
 router.get('/push/public-key', auth, async (req, res) => {
   const settings = await SiteSettings.findOne();
   res.json({ publicKey: settings?.vapidPublicKey || '' });
@@ -81,7 +83,7 @@ router.post('/test-notification', auth, async (req, res) => {
   res.json({ message: `Notification bhej diya gaya (${result.channels.join(', ')})!` });
 });
 
-// Students Management (Verification, Room/Seat & Fee Control)
+// 4. Students Management (Aadhaar, Parents, Room/Seat, Deposit, Fee & Due Date)
 router.get('/students', auth, async (req, res) => {
   const list = await Student.find().select('-password').sort({ createdAt: -1 });
   res.json(list);
@@ -89,12 +91,15 @@ router.get('/students', auth, async (req, res) => {
 
 router.put('/students/:id', auth, async (req, res) => {
   try {
-    const { isVerified, assignedFacility, roomOrSeatNo, shiftOrPlan, messPlan, monthlyFee, feeStatus, validTill, adminNote } = req.body;
-    const updated = await Student.findByIdAndUpdate(
-      req.params.id,
-      { isVerified, assignedFacility, roomOrSeatNo, shiftOrPlan, messPlan, monthlyFee, feeStatus, validTill, adminNote },
-      { new: true }
-    ).select('-password');
+    const allowed = [
+      'name', 'parentName', 'guardianPhone', 'aadhaarOrIdNo', 'docUrl', 'homeAddress',
+      'isVerified', 'assignedFacility', 'roomOrSeatNo', 'lockerNo', 'shiftOrPlan', 'messPlan',
+      'securityDeposit', 'monthlyFee', 'dueBalance', 'feeStatus', 'nextDueDate', 'validTill', 'adminNote'
+    ];
+    const updates = {};
+    allowed.forEach(k => { if (req.body[k] !== undefined) updates[k] = req.body[k]; });
+    if (updates.docUrl) updates.docUrl = normalizeImageUrl(updates.docUrl);
+    const updated = await Student.findByIdAndUpdate(req.params.id, updates, { new: true }).select('-password');
     res.json(updated);
   } catch (err) { res.status(400).json({ message: err.message }); }
 });
@@ -104,8 +109,11 @@ router.delete('/students/:id', auth, async (req, res) => {
   res.json({ message: 'Student deleted' });
 });
 
-// Settings
-router.get('/settings', auth, async (req, res) => res.json(await SiteSettings.findOne().select('-vapidPrivateKey')));
+// 5. Site Settings (Logo, QR, Mess Menu, Owner Profile, Contact, Map, Notifications)
+router.get('/settings', auth, async (req, res) => {
+  res.json(await SiteSettings.findOne().select('-vapidPrivateKey'));
+});
+
 router.put('/settings', auth, async (req, res) => {
   try {
     let settings = await SiteSettings.findOne();
@@ -124,7 +132,7 @@ router.put('/settings', auth, async (req, res) => {
   } catch (err) { res.status(500).json({ message: err.message }); }
 });
 
-// Services CRUD
+// 6. Services CRUD
 router.get('/services', auth, async (req, res) => res.json(await Service.find().sort({ order: 1, createdAt: 1 })));
 router.post('/services', auth, async (req, res) => {
   try {
@@ -146,38 +154,56 @@ router.put('/services/:id', auth, async (req, res) => {
     res.json(await Service.findByIdAndUpdate(req.params.id, body, { new: true }));
   } catch (err) { res.status(400).json({ message: err.message }); }
 });
-router.delete('/services/:id', auth, async (req, res) => { await Service.findByIdAndDelete(req.params.id); res.json({ message: 'Deleted' }); });
+router.delete('/services/:id', auth, async (req, res) => {
+  await Service.findByIdAndDelete(req.params.id);
+  res.json({ message: 'Deleted' });
+});
 
-// Offers CRUD
+// 7. Offers CRUD
 router.get('/offers', auth, async (req, res) => res.json(await Offer.find().sort({ createdAt: -1 })));
 router.post('/offers', auth, async (req, res) => res.status(201).json(await Offer.create({ ...req.body, imageUrl: normalizeImageUrl(req.body.imageUrl) })));
 router.put('/offers/:id', auth, async (req, res) => res.json(await Offer.findByIdAndUpdate(req.params.id, { ...req.body, imageUrl: normalizeImageUrl(req.body.imageUrl) }, { new: true })));
-router.delete('/offers/:id', auth, async (req, res) => { await Offer.findByIdAndDelete(req.params.id); res.json({ message: 'Deleted' }); });
+router.delete('/offers/:id', auth, async (req, res) => {
+  await Offer.findByIdAndDelete(req.params.id);
+  res.json({ message: 'Deleted' });
+});
 
-// Coaching CRUD
+// 8. Coaching Guide CRUD
 router.get('/coaching', auth, async (req, res) => res.json(await CoachingGuide.find().sort({ createdAt: -1 })));
 router.post('/coaching', auth, async (req, res) => res.status(201).json(await CoachingGuide.create({ ...req.body, imageUrl: normalizeImageUrl(req.body.imageUrl), videoUrl: normalizeVideoUrl(req.body.videoUrl) })));
 router.put('/coaching/:id', auth, async (req, res) => res.json(await CoachingGuide.findByIdAndUpdate(req.params.id, { ...req.body, imageUrl: normalizeImageUrl(req.body.imageUrl), videoUrl: normalizeVideoUrl(req.body.videoUrl) }, { new: true })));
-router.delete('/coaching/:id', auth, async (req, res) => { await CoachingGuide.findByIdAndDelete(req.params.id); res.json({ message: 'Deleted' }); });
+router.delete('/coaching/:id', auth, async (req, res) => {
+  await CoachingGuide.findByIdAndDelete(req.params.id);
+  res.json({ message: 'Deleted' });
+});
 
-// Gallery CRUD
+// 9. Gallery CRUD
 router.get('/gallery', auth, async (req, res) => res.json(await Gallery.find().sort({ createdAt: -1 })));
 router.post('/gallery', auth, async (req, res) => res.status(201).json(await Gallery.create({ ...req.body, imageUrl: normalizeImageUrl(req.body.imageUrl) })));
-router.delete('/gallery/:id', auth, async (req, res) => { await Gallery.findByIdAndDelete(req.params.id); res.json({ message: 'Deleted' }); });
+router.delete('/gallery/:id', auth, async (req, res) => {
+  await Gallery.findByIdAndDelete(req.params.id);
+  res.json({ message: 'Deleted' });
+});
 
-// FAQs CRUD
+// 10. FAQs CRUD
 router.get('/faqs', auth, async (req, res) => res.json(await FAQ.find().sort({ order: 1 })));
 router.post('/faqs', auth, async (req, res) => res.status(201).json(await FAQ.create(req.body)));
 router.put('/faqs/:id', auth, async (req, res) => res.json(await FAQ.findByIdAndUpdate(req.params.id, req.body, { new: true })));
-router.delete('/faqs/:id', auth, async (req, res) => { await FAQ.findByIdAndDelete(req.params.id); res.json({ message: 'Deleted' }); });
+router.delete('/faqs/:id', auth, async (req, res) => {
+  await FAQ.findByIdAndDelete(req.params.id);
+  res.json({ message: 'Deleted' });
+});
 
-// Reviews CRUD
+// 11. Reviews CRUD
 router.get('/reviews', auth, async (req, res) => res.json(await Review.find().sort({ createdAt: -1 })));
 router.post('/reviews', auth, async (req, res) => res.status(201).json(await Review.create({ ...req.body, photoUrl: normalizeImageUrl(req.body.photoUrl) })));
 router.put('/reviews/:id', auth, async (req, res) => res.json(await Review.findByIdAndUpdate(req.params.id, { ...req.body, photoUrl: normalizeImageUrl(req.body.photoUrl) }, { new: true })));
-router.delete('/reviews/:id', auth, async (req, res) => { await Review.findByIdAndDelete(req.params.id); res.json({ message: 'Deleted' }); });
+router.delete('/reviews/:id', auth, async (req, res) => {
+  await Review.findByIdAndDelete(req.params.id);
+  res.json({ message: 'Deleted' });
+});
 
-// Posts CRUD
+// 12. Posts CRUD
 router.get('/posts', auth, async (req, res) => res.json(await Post.find().sort({ createdAt: -1 })));
 router.post('/posts', auth, async (req, res) => {
   const isVid = req.body.mediaType === 'video';
@@ -187,10 +213,14 @@ router.put('/posts/:id', auth, async (req, res) => {
   const isVid = req.body.mediaType === 'video';
   res.json(await Post.findByIdAndUpdate(req.params.id, { ...req.body, mediaUrl: isVid ? normalizeVideoUrl(req.body.mediaUrl) : normalizeImageUrl(req.body.mediaUrl) }, { new: true }));
 });
-router.delete('/posts/:id', auth, async (req, res) => { await Post.findByIdAndDelete(req.params.id); res.json({ message: 'Deleted' }); });
+router.delete('/posts/:id', auth, async (req, res) => {
+  await Post.findByIdAndDelete(req.params.id);
+  res.json({ message: 'Deleted' });
+});
 
-// Inquiries & Chat
+// 13. Inquiries, Seat Approval & Live Chat
 router.get('/inquiries', auth, async (req, res) => res.json(await Inquiry.find().sort({ createdAt: -1 })));
+
 router.put('/inquiries/:id', auth, async (req, res) => {
   try {
     const inq = await Inquiry.findById(req.params.id);
@@ -223,6 +253,9 @@ router.post('/inquiries/:id/chat', auth, async (req, res) => {
   } catch (err) { res.status(500).json({ message: err.message }); }
 });
 
-router.delete('/inquiries/:id', auth, async (req, res) => { await Inquiry.findByIdAndDelete(req.params.id); res.json({ message: 'Deleted' }); });
+router.delete('/inquiries/:id', auth, async (req, res) => {
+  await Inquiry.findByIdAndDelete(req.params.id);
+  res.json({ message: 'Deleted' });
+});
 
 module.exports = router;
