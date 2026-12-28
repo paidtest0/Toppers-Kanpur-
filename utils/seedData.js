@@ -9,6 +9,8 @@ const Review = require('../models/Review');
 const Post = require('../models/Post');
 const Offer = require('../models/Offer');
 const Inquiry = require('../models/Inquiry');
+const RestaurantMenu = require('../models/RestaurantMenu');
+const MockTest = require('../models/MockTest');
 
 const makeSlug = (str = '') => str.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -17,21 +19,16 @@ async function seedInitialData() {
     if (!(await AdminUser.findOne())) {
       const email = process.env.ADMIN_EMAIL || 'admin@topperkanpur.com';
       const password = process.env.ADMIN_PASSWORD || 'Topper@12345';
-      const hashedPassword = await bcrypt.hash(password, 10);
-      await AdminUser.create({ email, password: hashedPassword, name: 'Topper Owner' });
+      await AdminUser.create({ email, password: await bcrypt.hash(password, 10), name: 'Topper Owner' });
     }
 
     let settings = await SiteSettings.findOne();
-    if (!settings) {
-      settings = await SiteSettings.create({});
-    }
-    // Auto-generate Web Push VAPID keys (Zero manual setup!)
+    if (!settings) settings = await SiteSettings.create({});
     if (!settings.vapidPublicKey || !settings.vapidPrivateKey) {
       const keys = webpush.generateVAPIDKeys();
       settings.vapidPublicKey = keys.publicKey;
       settings.vapidPrivateKey = keys.privateKey;
       await settings.save();
-      console.log('✅ Web Push VAPID Keys Generated');
     }
 
     if ((await Service.countDocuments()) === 0) {
@@ -64,11 +61,11 @@ async function seedInitialData() {
           totalSeats: 100, availableSeats: 15, bookingAmount: 300, offerText: '3 Months Plan par 15 Days Extra Free!', order: 3
         },
         {
-          name: 'Topper Restaurant', slug: 'restaurant', badge: 'Student Budget', category: 'Food',
+          name: 'Topper Restaurant', slug: 'restaurant', badge: 'Room & Seat Delivery', category: 'Food',
           shortDesc: 'Kanpur students & family ke liye tasty, hygienic aur pocket-friendly restaurant.',
-          fullDesc: 'North Indian, South Indian, Chinese, shakes aur snacks — bilkul saaf-suthra kitchen aur student budget rates.',
+          fullDesc: 'North Indian, South Indian, Chinese, shakes aur snacks — Hostel room aur Library seat par seedha order karein.',
           priceText: 'Combos ₹80 se shuru', timings: '9:00 AM - 11:00 PM', address: 'Kakadeo, Kanpur',
-          features: ['100% Hygienic Kitchen', 'Student Special Combos', 'Dine-in & Takeaway', 'Fast Service'],
+          features: ['100% Hygienic Kitchen', 'Student Special Combos', 'Room & Library Delivery', 'Fast Service'],
           imageUrl: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=800&q=80',
           totalSeats: 40, availableSeats: 20, bookingAmount: 100, order: 4
         },
@@ -77,29 +74,51 @@ async function seedInitialData() {
           shortDesc: 'Kanpur me ghar jaisa shudh shakahari khana aur monthly tiffin mess.',
           fullDesc: 'Kam tel-masala wala swadisht aur paushtik bhojan. Daily thali aur monthly mess plans dono available hain.',
           priceText: '₹2,500 / month se shuru', timings: 'Breakfast, Lunch & Dinner', address: 'Kakadeo, Kanpur',
-          features: ['Pure Veg Khana', 'Monthly Mess & Tiffin', 'Daily Menu', 'Sunday Special Feast'],
+          features: ['Pure Veg Khana', 'Monthly Mess & Tiffin', 'Pause Meal Facility', 'Sunday Special Feast'],
           imageUrl: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=800&q=80',
           totalSeats: 80, availableSeats: 25, bookingAmount: 500, order: 5
         }
       ]);
     } else {
       const existing = await Service.find({ $or: [{ slug: '' }, { slug: { $exists: false } }] });
-      for (const s of existing) {
-        s.slug = makeSlug(s.name).replace(/^topper-/, '');
-        await s.save();
-      }
+      for (const s of existing) { s.slug = makeSlug(s.name).replace(/^topper-/, ''); await s.save(); }
+    }
+
+    if ((await RestaurantMenu.countDocuments()) === 0) {
+      await RestaurantMenu.insertMany([
+        { name: 'Student Special Veg Thali', category: 'Thali', price: 90, isVeg: true },
+        { name: 'Paneer Butter Masala + 4 Roti', category: 'Thali', price: 140, isVeg: true },
+        { name: 'Masala Maggi', category: 'Snacks', price: 40, isVeg: true },
+        { name: 'Veg Chowmein / Fried Rice', category: 'Chinese', price: 80, isVeg: true },
+        { name: 'Special Kulhad Chai', category: 'Beverages', price: 15, isVeg: true },
+        { name: 'Cold Coffee with Ice Cream', category: 'Beverages', price: 65, isVeg: true }
+      ]);
+    }
+
+    if ((await MockTest.countDocuments()) === 0) {
+      await MockTest.create({
+        title: 'Kanpur NEET Mini Scholarship Test - 01',
+        examType: 'NEET',
+        durationMinutes: 10,
+        scholarshipOffer: '80%+ Score par Topper Hostel & Coaching Admission me ₹1,000 Special Discount!',
+        questions: [
+          { q: 'Which organelle is known as the powerhouse of the cell?', options: ['Ribosome', 'Mitochondria', 'Golgi Body', 'Lysosome'], correctIdx: 1, explanation: 'Mitochondria produces ATP, the energy currency of the cell.' },
+          { q: 'Normal pH of human blood is approximately:', options: ['6.4', '7.0', '7.4', '8.2'], correctIdx: 2, explanation: 'Human blood is slightly alkaline with pH 7.35 - 7.45.' },
+          { q: 'SI unit of Electric Charge is:', options: ['Ampere', 'Volt', 'Coulomb', 'Ohm'], correctIdx: 2, explanation: 'Coulomb (C) is the SI unit of electric charge.' },
+          { q: 'Which vitamin is essential for blood clotting?', options: ['Vitamin A', 'Vitamin C', 'Vitamin D', 'Vitamin K'], correctIdx: 3, explanation: 'Vitamin K helps synthesize clotting factors in the liver.' },
+          { q: 'Chemical formula of Baking Soda is:', options: ['Na2CO3', 'NaHCO3', 'NaOH', 'CaCO3'], correctIdx: 1, explanation: 'Sodium bicarbonate (NaHCO3) is known as baking soda.' }
+        ]
+      });
     }
 
     if ((await Offer.countDocuments()) === 0) {
-      await Offer.insertMany([
-        {
-          title: 'NEET/IIT Coaching + Hostel Combo Offer',
-          subtitle: 'Coaching Admission Guidance + Topper Boys/Girls Hostel + Free 1 Month Library Access',
-          badge: '🔥 Hot Offer', serviceName: 'Topper Hostel + Coaching Combo',
-          originalPrice: '₹1,500 Booking', offerPrice: 500, seatsLeft: 10, validTill: 'Limited Seats Only',
-          imageUrl: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=800&q=80'
-        }
-      ]);
+      await Offer.insertMany([{
+        title: 'NEET/IIT Coaching + Hostel Combo Offer',
+        subtitle: 'Coaching Admission Guidance + Topper Boys/Girls Hostel + Free 1 Month Library Access',
+        badge: '🔥 Hot Offer', serviceName: 'Topper Hostel + Coaching Combo',
+        originalPrice: '₹1,500 Booking', offerPrice: 500, seatsLeft: 10, validTill: 'Limited Seats Only',
+        imageUrl: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=800&q=80'
+      }]);
     }
 
     if ((await CoachingGuide.countDocuments()) === 0) {
@@ -123,8 +142,8 @@ async function seedInitialData() {
 
     if ((await FAQ.countDocuments()) === 0) {
       await FAQ.insertMany([
-        { question: 'Seat book karne ke baad Digital ID Pass kaise milega?', answer: 'Student Portal (/student) par Login karein ya /track par apna Token daalein. Approval ke baad aapko Verified Digital ID Pass mil jayega.', order: 1 },
-        { question: 'Kya Kanpur NEET/IIT coaching admission me fee discount milta hai?', answer: 'Ji haan! TOPPER Admission Guide ke through jaane par scholarship guidance aur maximum possible discount milta hai.', order: 2 }
+        { question: 'Student apni jama fees aur bakaya (due) kaise check karein?', answer: 'Website par Student Login (/student) par apna mobile number aur password daalkar login karein — wahan poori fee history aur bakaya dikhega.', order: 1 },
+        { question: 'Kya Kanpur NEET/IIT coaching admission me fee discount milta hai?', answer: 'Ji haan! TOPPER Admission Guide ya Online Test Series me achhe marks laane par special discount milta hai.', order: 2 }
       ]);
     }
 
@@ -136,25 +155,18 @@ async function seedInitialData() {
     }
 
     if ((await Post.countDocuments()) === 0) {
-      await Post.insertMany([
-        {
-          title: 'NEET & IIT 2026-27 New Batches + Hostel Seat Booking Open!',
-          content: 'Kakadeo Kanpur aane wale sabhi students ke liye Topper Boys/Girls Hostel aur AC Library me seats open hain. Apna Student Account banakar online seat book karein!',
-          tag: 'Admission Update',
-          mediaUrl: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=800&q=80',
-          mediaType: 'image', likes: 32
-        }
-      ]);
+      await Post.insertMany([{
+        title: 'NEET & IIT 2026-27 New Batches + Hostel Seat Booking Open!',
+        content: 'Kakadeo Kanpur aane wale sabhi students ke liye Topper Boys/Girls Hostel aur AC Library me seats open hain. Test Series dekar scholarship paayein!',
+        tag: 'Admission Update',
+        mediaUrl: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=800&q=80',
+        mediaType: 'image', likes: 32
+      }]);
     }
 
     const oldInquiries = await Inquiry.find({ $or: [{ token: null }, { token: { $exists: false } }] });
-    for (const inq of oldInquiries) {
-      inq.token = 'TOP-' + Math.floor(1000 + Math.random() * 9000);
-      await inq.save();
-    }
-  } catch (err) {
-    console.error('Seed Error:', err.message);
-  }
+    for (const inq of oldInquiries) { inq.token = 'TOP-' + Math.floor(1000 + Math.random() * 9000); await inq.save(); }
+  } catch (err) { console.error('Seed Error:', err.message); }
 }
 
 module.exports = seedInitialData;
