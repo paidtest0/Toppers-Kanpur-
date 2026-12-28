@@ -28,9 +28,7 @@
         <input type="password" id="login-password" required placeholder="Password" class="w-full px-4 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
         <button type="submit" id="login-btn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl shadow">Login Karein</button>
       </form>
-      <div class="text-center mt-5">
-        <a href="/" class="text-xs font-semibold text-indigo-600 hover:underline">← Website Par Jayein</a>
-      </div>
+      <div class="text-center mt-5"><a href="/" class="text-xs font-semibold text-indigo-600 hover:underline">← Website Par Jayein</a></div>
     </div>
   </div>
 
@@ -40,7 +38,7 @@
       <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
         <div class="flex items-center gap-2.5">
           <span class="w-8 h-8 rounded-lg bg-white text-indigo-700 font-extrabold flex items-center justify-center">T</span>
-          <div><h1 class="font-extrabold text-base leading-none">TOPPER Admin</h1><p class="text-[10px] text-indigo-200">Pro Control Panel</p></div>
+          <div><h1 class="font-extrabold text-base leading-none">TOPPER Admin</h1><p class="text-[10px] text-indigo-200">Pro A-to-Z Panel</p></div>
         </div>
         <div class="flex items-center gap-2">
           <a href="/" target="_blank" class="bg-white/15 text-xs font-semibold px-3 py-1.5 rounded-lg"><i class="fa-solid fa-eye mr-1"></i>Site</a>
@@ -52,7 +50,8 @@
           <button onclick="switchTab('inquiries')" data-tab="inquiries" class="tab-btn px-3.5 py-2 rounded-lg whitespace-nowrap bg-white text-indigo-800">
             🎫 Bookings & Chat <span id="pending-badge" class="hidden ml-1 bg-rose-600 text-white text-[10px] px-1.5 py-0.5 rounded-full">0</span>
           </button>
-          <button onclick="switchTab('settings')" data-tab="settings" class="tab-btn px-3.5 py-2 rounded-lg whitespace-nowrap text-indigo-100">⚙️ Settings, QR & Alert</button>
+          <button onclick="switchTab('students')" data-tab="students" class="tab-btn px-3.5 py-2 rounded-lg whitespace-nowrap text-indigo-100">🪪 Students & IDs</button>
+          <button onclick="switchTab('settings')" data-tab="settings" class="tab-btn px-3.5 py-2 rounded-lg whitespace-nowrap text-indigo-100">⚙️ Settings, QR & Push</button>
           <button onclick="switchTab('services')" data-tab="services" class="tab-btn px-3.5 py-2 rounded-lg whitespace-nowrap text-indigo-100">🏠 Services & Seats</button>
           <button onclick="switchTab('offers')" data-tab="offers" class="tab-btn px-3.5 py-2 rounded-lg whitespace-nowrap text-indigo-100">🎁 Offers</button>
           <button onclick="switchTab('coaching')" data-tab="coaching" class="tab-btn px-3.5 py-2 rounded-lg whitespace-nowrap text-indigo-100">🎓 NEET/IIT</button>
@@ -72,51 +71,75 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="text-xl font-extrabold text-slate-900">Tokens, Seat Bookings & Live Chat</h2>
           <div class="flex gap-2">
-            <button onclick="enableBrowserNotif()" class="text-xs bg-amber-100 text-amber-800 font-bold px-3 py-1.5 rounded-lg"><i class="fa-solid fa-bell mr-1"></i>Browser Sound ON</button>
+            <button onclick="subscribePhonePush()" class="text-xs bg-emerald-600 text-white font-bold px-3 py-1.5 rounded-lg shadow"><i class="fa-solid fa-bell mr-1"></i>Allow Phone Push</button>
             <button onclick="loadAllAdminData()" class="text-xs bg-indigo-100 text-indigo-700 font-bold px-3 py-1.5 rounded-lg"><i class="fa-solid fa-rotate mr-1"></i>Refresh</button>
           </div>
         </div>
         <div id="inquiries-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
       </section>
 
-      <!-- TAB 2: SETTINGS, UPI QR & PHONE ALERT -->
+      <!-- TAB 2: STUDENTS VERIFICATION & ROOM/SEAT/FEE CONTROL -->
+      <section id="tab-students" class="tab-section hidden space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-900">Verified Students, Room/Seat & Fee Manager</h2>
+            <p class="text-xs text-slate-500">Yahan se students ko Verify karein aur Room No., Library Seat, Mess Plan & Fee Status set karein.</p>
+          </div>
+          <input type="text" id="student-search" placeholder="Search Name / Phone / STU-ID..." class="sm:w-64 p-2.5 border rounded-xl text-sm bg-white outline-none" />
+        </div>
+        <div id="students-admin-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- TAB 3: SETTINGS, QR, MESS MENU & PUSH NOTIFICATIONS -->
       <section id="tab-settings" class="tab-section hidden">
-        <h2 class="text-xl font-extrabold text-slate-900 mb-4">Settings, UPI QR Payment & Phone Alert</h2>
+        <h2 class="text-xl font-extrabold text-slate-900 mb-4">Settings, Mess Menu, UPI QR & Phone Push</h2>
         <form id="settings-form" class="space-y-6">
 
-          <!-- UPI QR Payment Setup -->
-          <div class="bg-emerald-50 p-5 rounded-2xl border-2 border-emerald-300 shadow-sm space-y-4">
-            <h3 class="font-extrabold text-emerald-900 border-b border-emerald-200 pb-2"><i class="fa-solid fa-qrcode mr-1"></i> UPI QR Code & Online Seat Booking Payment</h3>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div><label class="text-xs font-bold block mb-1">Aapka UPI ID (PhonePe / GPay / Paytm)</label><input type="text" id="set-upiId" placeholder="e.g. 9876543210@ybl" class="w-full p-2.5 border rounded-xl text-sm bg-white" /></div>
-              <div><label class="text-xs font-bold block mb-1">Default Booking Advance (₹)</label><input type="number" id="set-defaultBookingAmount" placeholder="500" class="w-full p-2.5 border rounded-xl text-sm bg-white" /></div>
+          <!-- Direct Phone Chrome Push Notification (Zero Extra App!) -->
+          <div class="bg-amber-50 p-5 rounded-2xl border-2 border-amber-300 shadow-sm space-y-4">
+            <div class="flex flex-wrap justify-between items-center gap-2 border-b border-amber-200 pb-2">
+              <h3 class="font-extrabold text-amber-900"><i class="fa-solid fa-bell mr-1"></i> Direct Phone Push Notification (Bina Kisi App Ke!)</h3>
+              <label class="inline-flex items-center gap-2 text-xs font-bold"><input type="checkbox" id="set-enableNotifications" class="w-4 h-4" /> Alerts ON</label>
             </div>
-            <div>
-              <label class="text-xs font-bold block mb-1">Apna UPI QR Code Photo Upload Karein</label>
-              <div class="flex flex-wrap gap-2 items-center">
-                <input type="text" id="set-paymentQrUrl" placeholder="QR Code Image URL" class="flex-1 p-2.5 border rounded-xl text-sm bg-white" />
-                <label class="bg-emerald-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer">
-                  <i class="fa-solid fa-qrcode mr-1"></i> Upload QR Photo
-                  <input type="file" accept="image/*" class="hidden" onchange="uploadMediaToInput(this, 'set-paymentQrUrl', 'preview-qr')" />
-                </label>
-                <img id="preview-qr" src="" class="hidden w-14 h-14 rounded-xl object-contain border bg-white p-1" />
+            <p class="text-xs text-slate-700 bg-white p-3 rounded-xl border">
+              <strong>Sabse Asaan Tareeka:</strong> Neeche <strong>"Allow Chrome Push on This Phone"</strong> button dabayein aur browser popup me <strong>Allow</strong> karein! Chrome band hone par bhi seedha aapke phone screen par notification aayega.
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="subscribePhonePush()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl shadow">📲 Allow Chrome Push on This Phone</button>
+              <button type="button" onclick="testPhoneNotification()" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl shadow">🔔 Test Phone Notification</button>
+            </div>
+            <details class="text-xs">
+              <summary class="font-bold text-slate-600 cursor-pointer">Optional Backup: Telegram Bot / ntfy.sh Settings</summary>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3">
+                <input type="text" id="set-ntfyTopic" placeholder="ntfy Topic (Optional)" class="p-2.5 border rounded-xl text-sm bg-white" />
+                <input type="text" id="set-telegramBotToken" placeholder="Telegram Bot Token" class="p-2.5 border rounded-xl text-sm bg-white" />
+                <input type="text" id="set-telegramChatId" placeholder="Telegram Chat ID" class="p-2.5 border rounded-xl text-sm bg-white" />
               </div>
+            </details>
+          </div>
+
+          <!-- Aaj Ka Mess Menu -->
+          <div class="bg-orange-50 p-5 rounded-2xl border-2 border-orange-200 shadow-sm space-y-3">
+            <h3 class="font-extrabold text-orange-900 border-b border-orange-200 pb-2">🍛 Aaj Ka Mess Menu (Bhojnalaya Live Menu)</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div><label class="text-xs font-bold block mb-1">☀️ Breakfast</label><input type="text" id="set-menu-breakfast" class="w-full p-2.5 border rounded-xl text-sm bg-white" /></div>
+              <div><label class="text-xs font-bold block mb-1">🍽️ Lunch</label><input type="text" id="set-menu-lunch" class="w-full p-2.5 border rounded-xl text-sm bg-white" /></div>
+              <div><label class="text-xs font-bold block mb-1">🌙 Dinner</label><input type="text" id="set-menu-dinner" class="w-full p-2.5 border rounded-xl text-sm bg-white" /></div>
             </div>
           </div>
 
-          <!-- Phone Notification Box -->
-          <div class="bg-amber-50 p-5 rounded-2xl border-2 border-amber-300 shadow-sm space-y-4">
-            <div class="flex flex-wrap justify-between items-center gap-2 border-b border-amber-200 pb-2">
-              <h3 class="font-extrabold text-amber-900"><i class="fa-solid fa-bell mr-1"></i> Phone Push Notification Setup (Free)</h3>
-              <label class="inline-flex items-center gap-2 text-xs font-bold"><input type="checkbox" id="set-enableNotifications" class="w-4 h-4" /> Alerts ON</label>
+          <!-- UPI QR Payment Setup -->
+          <div class="bg-emerald-50 p-5 rounded-2xl border-2 border-emerald-300 shadow-sm space-y-4">
+            <h3 class="font-extrabold text-emerald-900 border-b border-emerald-200 pb-2"><i class="fa-solid fa-qrcode mr-1"></i> UPI QR Code & Booking Payment</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div><label class="text-xs font-bold block mb-1">UPI ID</label><input type="text" id="set-upiId" class="w-full p-2.5 border rounded-xl text-sm bg-white" /></div>
+              <div><label class="text-xs font-bold block mb-1">Default Booking Advance (₹)</label><input type="number" id="set-defaultBookingAmount" class="w-full p-2.5 border rounded-xl text-sm bg-white" /></div>
             </div>
-            <p class="text-xs text-slate-700 bg-white p-3 rounded-xl border">Play Store se free <strong>"ntfy"</strong> app install karein → <strong>"+"</strong> dabakar apna secret topic (e.g. <code class="bg-slate-100 px-1">topper-kanpur-9988</code>) add karein → wahi naam neeche daalkar pehle <strong>Save All Settings</strong> dabayein, fir Test karein!</p>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <input type="text" id="set-ntfyTopic" placeholder="ntfy Topic Name" class="p-2.5 border rounded-xl text-sm bg-white" />
-              <input type="text" id="set-telegramBotToken" placeholder="Telegram Bot Token (Optional)" class="p-2.5 border rounded-xl text-sm bg-white" />
-              <input type="text" id="set-telegramChatId" placeholder="Telegram Chat ID (Optional)" class="p-2.5 border rounded-xl text-sm bg-white" />
+            <div class="flex flex-wrap gap-2 items-center">
+              <input type="text" id="set-paymentQrUrl" placeholder="QR Code Image URL" class="flex-1 p-2.5 border rounded-xl text-sm bg-white" />
+              <label class="bg-emerald-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer">Upload QR<input type="file" accept="image/*" class="hidden" onchange="uploadMediaToInput(this, 'set-paymentQrUrl', 'preview-qr')" /></label>
+              <img id="preview-qr" src="" class="hidden w-14 h-14 rounded-xl object-contain border bg-white p-1" />
             </div>
-            <button type="button" onclick="testPhoneNotification()" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl">🔔 Test Phone Notification</button>
           </div>
 
           <!-- Brand & Stats -->
@@ -126,7 +149,7 @@
               <input type="text" id="set-brandName" placeholder="Brand Name" class="p-2.5 border rounded-xl text-sm" />
               <input type="text" id="set-tagline" placeholder="Tagline" class="p-2.5 border rounded-xl text-sm" />
             </div>
-            <input type="text" id="set-noticeBanner" placeholder="Top Auto-Scrolling Ticker Text" class="w-full p-2.5 border rounded-xl text-sm" />
+            <input type="text" id="set-noticeBanner" placeholder="Top Auto-Scrolling Ticker" class="w-full p-2.5 border rounded-xl text-sm" />
             <div class="flex flex-wrap gap-2 items-center">
               <input type="text" id="set-logoUrl" placeholder="Logo URL" class="flex-1 p-2.5 border rounded-xl text-sm" />
               <label class="bg-indigo-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer">Upload Logo<input type="file" accept="image/*" class="hidden" onchange="uploadMediaToInput(this, 'set-logoUrl', 'preview-logo')" /></label>
@@ -135,10 +158,10 @@
             <input type="text" id="set-heroTitle" placeholder="Hero Title" class="w-full p-2.5 border rounded-xl text-sm" />
             <textarea id="set-heroSubtitle" rows="2" placeholder="Hero Subtitle" class="w-full p-2.5 border rounded-xl text-sm"></textarea>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <input type="text" id="set-stat-students" placeholder="1500+" class="p-2 border rounded-xl text-sm" />
-              <input type="text" id="set-stat-facilities" placeholder="5+ Hubs" class="p-2 border rounded-xl text-sm" />
-              <input type="text" id="set-stat-exp" placeholder="5+ Years" class="p-2 border rounded-xl text-sm" />
-              <input type="text" id="set-stat-support" placeholder="24x7 Help" class="p-2 border rounded-xl text-sm" />
+              <input type="text" id="set-stat-students" class="p-2 border rounded-xl text-sm" />
+              <input type="text" id="set-stat-facilities" class="p-2 border rounded-xl text-sm" />
+              <input type="text" id="set-stat-exp" class="p-2 border rounded-xl text-sm" />
+              <input type="text" id="set-stat-support" class="p-2 border rounded-xl text-sm" />
             </div>
           </div>
 
@@ -157,7 +180,7 @@
             </div>
             <textarea id="set-ownerBio" rows="3" placeholder="Owner Bio" class="w-full p-2.5 border rounded-xl text-sm"></textarea>
             <div class="flex flex-wrap gap-2 items-center">
-              <input type="text" id="set-aboutVideoUrl" placeholder="Campus Video URL (YouTube / MP4)" class="flex-1 p-2.5 border rounded-xl text-sm" />
+              <input type="text" id="set-aboutVideoUrl" placeholder="Campus Video URL" class="flex-1 p-2.5 border rounded-xl text-sm" />
               <label class="bg-slate-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer">Upload Video<input type="file" accept="video/*" class="hidden" onchange="uploadMediaToInput(this, 'set-aboutVideoUrl')" /></label>
             </div>
           </div>
@@ -172,12 +195,12 @@
               <input type="text" id="set-supportHours" placeholder="Support Hours" class="p-2.5 border rounded-xl text-sm" />
             </div>
             <input type="text" id="set-address" placeholder="Address" class="w-full p-2.5 border rounded-xl text-sm" />
-            <input type="text" id="set-googleMapEmbedUrl" placeholder="Google Map URL / Embed / Location" class="w-full p-2.5 border rounded-xl text-sm" />
+            <input type="text" id="set-googleMapEmbedUrl" placeholder="Google Map URL / Embed" class="w-full p-2.5 border rounded-xl text-sm" />
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <input type="text" id="set-instagram" placeholder="Instagram Link" class="p-2.5 border rounded-xl text-sm" />
-              <input type="text" id="set-facebook" placeholder="Facebook Link" class="p-2.5 border rounded-xl text-sm" />
-              <input type="text" id="set-youtube" placeholder="YouTube Link" class="p-2.5 border rounded-xl text-sm" />
-              <input type="text" id="set-telegram" placeholder="Telegram Link" class="p-2.5 border rounded-xl text-sm" />
+              <input type="text" id="set-instagram" placeholder="Instagram" class="p-2.5 border rounded-xl text-sm" />
+              <input type="text" id="set-facebook" placeholder="Facebook" class="p-2.5 border rounded-xl text-sm" />
+              <input type="text" id="set-youtube" placeholder="YouTube" class="p-2.5 border rounded-xl text-sm" />
+              <input type="text" id="set-telegram" placeholder="Telegram" class="p-2.5 border rounded-xl text-sm" />
             </div>
           </div>
 
@@ -185,96 +208,85 @@
         </form>
       </section>
 
-      <!-- TAB 3: SERVICES & SEATS -->
+      <!-- TAB 4: SERVICES & SEATS -->
       <section id="tab-services" class="tab-section hidden space-y-6">
         <div class="bg-white p-5 rounded-2xl border shadow-sm">
           <h2 id="svc-form-title" class="text-lg font-extrabold text-slate-900 mb-3">Add / Edit Service & Live Seats</h2>
           <form id="service-form" class="space-y-3">
             <input type="hidden" id="svc-id" />
             <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-              <input type="text" id="svc-name" required placeholder="Name (e.g. Topper Boys Hostel)" class="p-2.5 border rounded-xl text-sm" />
-              <input type="text" id="svc-slug" placeholder="Page URL (e.g. boys-hostel)" class="p-2.5 border rounded-xl text-sm" />
-              <input type="text" id="svc-badge" placeholder="Badge (e.g. Best Rated)" class="p-2.5 border rounded-xl text-sm" />
-              <select id="svc-category" class="p-2.5 border rounded-xl text-sm bg-white">
-                <option value="Hostel">Hostel</option><option value="Library">Library</option><option value="Food">Food</option><option value="Service">Other Service</option>
-              </select>
+              <input type="text" id="svc-name" required placeholder="Name" class="p-2.5 border rounded-xl text-sm" />
+              <input type="text" id="svc-slug" placeholder="Slug (e.g. boys-hostel)" class="p-2.5 border rounded-xl text-sm" />
+              <input type="text" id="svc-badge" placeholder="Badge" class="p-2.5 border rounded-xl text-sm" />
+              <select id="svc-category" class="p-2.5 border rounded-xl text-sm bg-white"><option value="Hostel">Hostel</option><option value="Library">Library</option><option value="Food">Food</option><option value="Service">Service</option></select>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-emerald-50 p-3 rounded-xl border border-emerald-200">
               <div><label class="text-[11px] font-bold block">Total Seats</label><input type="number" id="svc-totalSeats" value="40" class="w-full p-2 border rounded-lg text-sm bg-white" /></div>
-              <div><label class="text-[11px] font-bold block">Khali Seats (Available)</label><input type="number" id="svc-availableSeats" value="10" class="w-full p-2 border rounded-lg text-sm bg-white" /></div>
-              <div><label class="text-[11px] font-bold block">Booking Amount (₹)</label><input type="number" id="svc-bookingAmount" value="500" class="w-full p-2 border rounded-lg text-sm bg-white" /></div>
+              <div><label class="text-[11px] font-bold block">Available Seats</label><input type="number" id="svc-availableSeats" value="10" class="w-full p-2 border rounded-lg text-sm bg-white" /></div>
+              <div><label class="text-[11px] font-bold block">Booking ₹</label><input type="number" id="svc-bookingAmount" value="500" class="w-full p-2 border rounded-lg text-sm bg-white" /></div>
               <div><label class="text-[11px] font-bold block">Order</label><input type="number" id="svc-order" value="0" class="w-full p-2 border rounded-lg text-sm bg-white" /></div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <input type="text" id="svc-priceText" placeholder="Price Text (e.g. ₹6,000/mo)" class="p-2.5 border rounded-xl text-sm" />
+              <input type="text" id="svc-priceText" placeholder="Price Text" class="p-2.5 border rounded-xl text-sm" />
               <input type="text" id="svc-timings" placeholder="Timings" class="p-2.5 border rounded-xl text-sm" />
               <input type="text" id="svc-address" placeholder="Address" class="p-2.5 border rounded-xl text-sm" />
             </div>
-            <input type="text" id="svc-offerText" placeholder="Offer Line (e.g. First Month ₹500 OFF)" class="w-full p-2.5 border rounded-xl text-sm" />
+            <input type="text" id="svc-offerText" placeholder="Offer Line" class="w-full p-2.5 border rounded-xl text-sm" />
             <input type="text" id="svc-shortDesc" required placeholder="Short Description" class="w-full p-2.5 border rounded-xl text-sm" />
             <textarea id="svc-fullDesc" rows="2" placeholder="Full Description" class="w-full p-2.5 border rounded-xl text-sm"></textarea>
-            <input type="text" id="svc-features" placeholder="Features comma se (AC Rooms, Wi-Fi, CCTV)" class="w-full p-2.5 border rounded-xl text-sm" />
+            <input type="text" id="svc-features" placeholder="Features comma se" class="w-full p-2.5 border rounded-xl text-sm" />
             <div class="flex flex-wrap gap-2 items-center">
-              <input type="text" id="svc-imageUrl" placeholder="Main Cover Photo URL" class="flex-1 p-2.5 border rounded-xl text-sm" />
+              <input type="text" id="svc-imageUrl" placeholder="Cover Photo URL" class="flex-1 p-2.5 border rounded-xl text-sm" />
               <label class="bg-indigo-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer">Upload Photo<input type="file" accept="image/*" class="hidden" onchange="uploadMediaToInput(this, 'svc-imageUrl')" /></label>
             </div>
             <div class="flex flex-wrap gap-2 items-center">
-              <input type="text" id="svc-videoUrl" placeholder="Service Video URL (YouTube / MP4)" class="flex-1 p-2.5 border rounded-xl text-sm" />
+              <input type="text" id="svc-videoUrl" placeholder="Service Video URL" class="flex-1 p-2.5 border rounded-xl text-sm" />
               <label class="bg-slate-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer">Upload Video<input type="file" accept="video/*" class="hidden" onchange="uploadMediaToInput(this, 'svc-videoUrl')" /></label>
             </div>
             <div>
-              <div class="flex justify-between items-center mb-1">
-                <label class="text-xs font-bold">Extra Photos</label>
-                <label class="bg-slate-700 text-white text-[11px] font-bold px-3 py-1 rounded-lg cursor-pointer">+ Upload Extra<input type="file" accept="image/*" class="hidden" onchange="appendUploadedUrl(this, 'svc-galleryImages')" /></label>
-              </div>
-              <textarea id="svc-galleryImages" rows="2" placeholder="Extra photo URLs (one per line)" class="w-full p-2.5 border rounded-xl text-xs"></textarea>
+              <div class="flex justify-between items-center mb-1"><label class="text-xs font-bold">Extra Photos</label><label class="bg-slate-700 text-white text-[11px] font-bold px-3 py-1 rounded-lg cursor-pointer">+ Upload Extra<input type="file" accept="image/*" class="hidden" onchange="appendUploadedUrl(this, 'svc-galleryImages')" /></label></div>
+              <textarea id="svc-galleryImages" rows="2" class="w-full p-2.5 border rounded-xl text-xs"></textarea>
             </div>
             <label class="inline-flex items-center gap-2 text-xs font-bold"><input type="checkbox" id="svc-isActive" checked class="w-4 h-4" /> Active</label>
-            <div class="flex gap-2">
-              <button type="submit" class="bg-indigo-600 text-white font-bold px-6 py-2.5 rounded-xl text-sm">Save Service</button>
-              <button type="button" onclick="resetServiceForm()" class="bg-slate-200 text-slate-700 font-bold px-4 py-2.5 rounded-xl text-sm">Clear</button>
-            </div>
+            <div class="flex gap-2"><button type="submit" class="bg-indigo-600 text-white font-bold px-6 py-2.5 rounded-xl text-sm">Save Service</button><button type="button" onclick="resetServiceForm()" class="bg-slate-200 text-slate-700 font-bold px-4 py-2.5 rounded-xl text-sm">Clear</button></div>
           </form>
         </div>
         <div id="services-admin-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
       </section>
 
-      <!-- TAB 4: OFFERS -->
+      <!-- TAB 5: OFFERS -->
       <section id="tab-offers" class="tab-section hidden space-y-6">
         <div class="bg-white p-5 rounded-2xl border shadow-sm">
-          <h2 id="offer-form-title" class="text-lg font-extrabold text-slate-900 mb-3">Add / Edit Special Offer</h2>
+          <h2 class="text-lg font-extrabold mb-3">Add / Edit Offer</h2>
           <form id="offer-form" class="space-y-3">
             <input type="hidden" id="offer-id" />
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <input type="text" id="offer-title" required placeholder="Offer Title" class="p-2.5 border rounded-xl text-sm" />
-              <input type="text" id="offer-badge" value="🔥 Hot Offer" placeholder="Badge" class="p-2.5 border rounded-xl text-sm" />
+              <input type="text" id="offer-badge" value="🔥 Hot Offer" class="p-2.5 border rounded-xl text-sm" />
               <input type="text" id="offer-serviceName" placeholder="Related Service" class="p-2.5 border rounded-xl text-sm" />
             </div>
-            <input type="text" id="offer-subtitle" placeholder="Offer Details / Subtitle" class="w-full p-2.5 border rounded-xl text-sm" />
+            <input type="text" id="offer-subtitle" placeholder="Details" class="w-full p-2.5 border rounded-xl text-sm" />
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <input type="text" id="offer-originalPrice" placeholder="Old Price (e.g. ₹2,400)" class="p-2.5 border rounded-xl text-sm" />
-              <input type="number" id="offer-price" required placeholder="Offer Price (₹)" class="p-2.5 border rounded-xl text-sm" />
+              <input type="text" id="offer-originalPrice" placeholder="Old Price" class="p-2.5 border rounded-xl text-sm" />
+              <input type="number" id="offer-price" required placeholder="Offer ₹" class="p-2.5 border rounded-xl text-sm" />
               <input type="number" id="offer-seatsLeft" value="10" placeholder="Seats Left" class="p-2.5 border rounded-xl text-sm" />
               <input type="text" id="offer-validTill" placeholder="Valid Till" class="p-2.5 border rounded-xl text-sm" />
             </div>
             <div class="flex flex-wrap gap-2 items-center">
-              <input type="text" id="offer-imageUrl" placeholder="Offer Image URL" class="flex-1 p-2.5 border rounded-xl text-sm" />
+              <input type="text" id="offer-imageUrl" placeholder="Image URL" class="flex-1 p-2.5 border rounded-xl text-sm" />
               <label class="bg-indigo-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer">Upload<input type="file" accept="image/*" class="hidden" onchange="uploadMediaToInput(this, 'offer-imageUrl')" /></label>
             </div>
             <label class="inline-flex items-center gap-2 text-xs font-bold"><input type="checkbox" id="offer-isActive" checked class="w-4 h-4" /> Active</label>
-            <div class="flex gap-2">
-              <button type="submit" class="bg-indigo-600 text-white font-bold px-6 py-2.5 rounded-xl text-sm">Save Offer</button>
-              <button type="button" onclick="resetOfferForm()" class="bg-slate-200 text-slate-700 font-bold px-4 py-2.5 rounded-xl text-sm">Clear</button>
-            </div>
+            <div class="flex gap-2"><button type="submit" class="bg-indigo-600 text-white font-bold px-6 py-2.5 rounded-xl text-sm">Save Offer</button><button type="button" onclick="resetOfferForm()" class="bg-slate-200 px-4 py-2.5 rounded-xl text-sm font-bold">Clear</button></div>
           </form>
         </div>
         <div id="offers-admin-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
       </section>
 
-      <!-- TAB 5: COACHING -->
+      <!-- TAB 6: COACHING -->
       <section id="tab-coaching" class="tab-section hidden space-y-6">
         <div class="bg-white p-5 rounded-2xl border shadow-sm">
-          <h2 class="text-lg font-extrabold text-slate-900 mb-3">Add / Edit Kanpur NEET / IIT Guide</h2>
+          <h2 class="text-lg font-extrabold mb-3">Add / Edit NEET / IIT Guide</h2>
           <form id="coaching-form" class="space-y-3">
             <input type="hidden" id="coach-id" />
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -285,125 +297,98 @@
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <input type="text" id="coach-fee" placeholder="Fee Range" class="p-2.5 border rounded-xl text-sm" />
               <input type="text" id="coach-batch" placeholder="Batches" class="p-2.5 border rounded-xl text-sm" />
-              <input type="number" id="coach-bookingAmount" value="500" placeholder="Booking Advance (₹)" class="p-2.5 border rounded-xl text-sm" />
+              <input type="number" id="coach-bookingAmount" value="500" class="p-2.5 border rounded-xl text-sm" />
             </div>
-            <textarea id="coach-guide" rows="2" placeholder="Admission Guide Details" class="w-full p-2.5 border rounded-xl text-sm"></textarea>
+            <textarea id="coach-guide" rows="2" placeholder="Guide Details" class="w-full p-2.5 border rounded-xl text-sm"></textarea>
             <input type="text" id="coach-offer" placeholder="Special Offer" class="w-full p-2.5 border rounded-xl text-sm" />
-            <div class="flex flex-wrap gap-2 items-center">
-              <input type="text" id="coach-imageUrl" placeholder="Image URL" class="flex-1 p-2.5 border rounded-xl text-sm" />
-              <label class="bg-indigo-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer">Upload Photo<input type="file" accept="image/*" class="hidden" onchange="uploadMediaToInput(this, 'coach-imageUrl')" /></label>
-            </div>
-            <div class="flex flex-wrap gap-2 items-center">
-              <input type="text" id="coach-videoUrl" placeholder="Coaching Video URL (Optional)" class="flex-1 p-2.5 border rounded-xl text-sm" />
-              <label class="bg-slate-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer">Upload Video<input type="file" accept="video/*" class="hidden" onchange="uploadMediaToInput(this, 'coach-videoUrl')" /></label>
-            </div>
+            <div class="flex flex-wrap gap-2 items-center"><input type="text" id="coach-imageUrl" placeholder="Photo URL" class="flex-1 p-2.5 border rounded-xl text-sm" /><label class="bg-indigo-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer">Upload<input type="file" accept="image/*" class="hidden" onchange="uploadMediaToInput(this, 'coach-imageUrl')" /></label></div>
+            <div class="flex flex-wrap gap-2 items-center"><input type="text" id="coach-videoUrl" placeholder="Video URL" class="flex-1 p-2.5 border rounded-xl text-sm" /><label class="bg-slate-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer">Upload Video<input type="file" accept="video/*" class="hidden" onchange="uploadMediaToInput(this, 'coach-videoUrl')" /></label></div>
             <label class="inline-flex items-center gap-2 text-xs font-bold"><input type="checkbox" id="coach-isActive" checked class="w-4 h-4" /> Active</label>
-            <div class="flex gap-2">
-              <button type="submit" class="bg-indigo-600 text-white font-bold px-6 py-2.5 rounded-xl text-sm">Save Coaching</button>
-              <button type="button" onclick="resetCoachingForm()" class="bg-slate-200 text-slate-700 font-bold px-4 py-2.5 rounded-xl text-sm">Clear</button>
-            </div>
+            <div class="flex gap-2"><button type="submit" class="bg-indigo-600 text-white font-bold px-6 py-2.5 rounded-xl text-sm">Save Coaching</button><button type="button" onclick="resetCoachingForm()" class="bg-slate-200 px-4 py-2.5 rounded-xl text-sm font-bold">Clear</button></div>
           </form>
         </div>
         <div id="coaching-admin-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
       </section>
 
-      <!-- TAB 6: SOCIAL UPDATES & VIDEOS -->
+      <!-- TAB 7: POSTS -->
       <section id="tab-posts" class="tab-section hidden space-y-6">
         <div class="bg-white p-5 rounded-2xl border shadow-sm">
-          <h2 class="text-lg font-extrabold text-slate-900 mb-3">Publish Update / Photo / Video Post</h2>
+          <h2 class="text-lg font-extrabold mb-3">Publish Update / Photo / Video</h2>
           <form id="post-form" class="space-y-3">
             <input type="hidden" id="post-id" />
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <input type="text" id="post-title" required placeholder="Headline" class="p-2.5 border rounded-xl text-sm" />
-              <input type="text" id="post-tag" value="Update" placeholder="Tag" class="p-2.5 border rounded-xl text-sm" />
-              <select id="post-mediaType" class="p-2.5 border rounded-xl text-sm bg-white"><option value="image">Photo Post</option><option value="video">Video Post</option></select>
+              <input type="text" id="post-tag" value="Update" class="p-2.5 border rounded-xl text-sm" />
+              <select id="post-mediaType" class="p-2.5 border rounded-xl text-sm bg-white"><option value="image">Photo</option><option value="video">Video</option></select>
             </div>
-            <textarea id="post-content" required rows="3" placeholder="Update details..." class="w-full p-2.5 border rounded-xl text-sm"></textarea>
-            <div class="flex flex-wrap gap-2 items-center">
-              <input type="text" id="post-mediaUrl" placeholder="Photo / Video URL" class="flex-1 p-2.5 border rounded-xl text-sm" />
-              <label class="bg-indigo-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer">Upload Photo/Video<input type="file" accept="image/*,video/*" class="hidden" onchange="uploadMediaToInput(this, 'post-mediaUrl')" /></label>
-            </div>
+            <textarea id="post-content" required rows="3" placeholder="Details..." class="w-full p-2.5 border rounded-xl text-sm"></textarea>
+            <div class="flex flex-wrap gap-2 items-center"><input type="text" id="post-mediaUrl" placeholder="Media URL" class="flex-1 p-2.5 border rounded-xl text-sm" /><label class="bg-indigo-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer">Upload<input type="file" accept="image/*,video/*" class="hidden" onchange="uploadMediaToInput(this, 'post-mediaUrl')" /></label></div>
             <label class="inline-flex items-center gap-2 text-xs font-bold"><input type="checkbox" id="post-isActive" checked class="w-4 h-4" /> Active</label>
-            <div class="flex gap-2">
-              <button type="submit" class="bg-indigo-600 text-white font-bold px-6 py-2.5 rounded-xl text-sm">Publish Post</button>
-              <button type="button" onclick="resetPostForm()" class="bg-slate-200 text-slate-700 font-bold px-4 py-2.5 rounded-xl text-sm">Clear</button>
-            </div>
+            <div class="flex gap-2"><button type="submit" class="bg-indigo-600 text-white font-bold px-6 py-2.5 rounded-xl text-sm">Publish</button><button type="button" onclick="resetPostForm()" class="bg-slate-200 px-4 py-2.5 rounded-xl text-sm font-bold">Clear</button></div>
           </form>
         </div>
         <div id="posts-admin-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
       </section>
 
-      <!-- TAB 7: GALLERY -->
+      <!-- TAB 8: GALLERY -->
       <section id="tab-gallery" class="tab-section hidden space-y-6">
         <div class="bg-white p-5 rounded-2xl border shadow-sm">
-          <h2 class="text-lg font-extrabold text-slate-900 mb-3">Add Photo to Auto-Sliding Gallery</h2>
+          <h2 class="text-lg font-extrabold mb-3">Add Photo to Gallery</h2>
           <form id="gallery-form" class="space-y-3">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <input type="text" id="gal-title" required placeholder="Photo Title" class="p-2.5 border rounded-xl text-sm" />
+              <input type="text" id="gal-title" required placeholder="Title" class="p-2.5 border rounded-xl text-sm" />
               <select id="gal-category" class="p-2.5 border rounded-xl text-sm bg-white"><option value="Boys Hostel">Boys Hostel</option><option value="Girls Hostel">Girls Hostel</option><option value="Library">Library</option><option value="Restaurant">Restaurant</option><option value="Bhojnalaya">Bhojnalaya</option><option value="Coaching">Coaching</option><option value="Events">Events</option></select>
             </div>
-            <input type="text" id="gal-description" placeholder="Short Caption (Optional)" class="w-full p-2.5 border rounded-xl text-sm" />
-            <div class="flex flex-wrap gap-2 items-center">
-              <input type="text" id="gal-imageUrl" required placeholder="Photo URL" class="flex-1 p-2.5 border rounded-xl text-sm" />
-              <label class="bg-indigo-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer">Upload Photo<input type="file" accept="image/*" class="hidden" onchange="uploadMediaToInput(this, 'gal-imageUrl')" /></label>
-            </div>
-            <button type="submit" class="bg-indigo-600 text-white font-bold px-6 py-2.5 rounded-xl text-sm">Add to Gallery</button>
+            <input type="text" id="gal-description" placeholder="Caption" class="w-full p-2.5 border rounded-xl text-sm" />
+            <div class="flex flex-wrap gap-2 items-center"><input type="text" id="gal-imageUrl" required placeholder="Photo URL" class="flex-1 p-2.5 border rounded-xl text-sm" /><label class="bg-indigo-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer">Upload<input type="file" accept="image/*" class="hidden" onchange="uploadMediaToInput(this, 'gal-imageUrl')" /></label></div>
+            <button type="submit" class="bg-indigo-600 text-white font-bold px-6 py-2.5 rounded-xl text-sm">Add Photo</button>
           </form>
         </div>
         <div id="gallery-admin-list" class="grid grid-cols-2 sm:grid-cols-4 gap-4"></div>
       </section>
 
-      <!-- TAB 8: REVIEWS -->
+      <!-- TAB 9: REVIEWS -->
       <section id="tab-reviews" class="tab-section hidden space-y-6">
         <div class="bg-white p-5 rounded-2xl border shadow-sm">
-          <h2 class="text-lg font-extrabold text-slate-900 mb-3">Add / Edit Review</h2>
+          <h2 class="text-lg font-extrabold mb-3">Add / Edit Review</h2>
           <form id="review-form" class="space-y-3">
             <input type="hidden" id="rev-id" />
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <input type="text" id="rev-name" required placeholder="Student Name" class="p-2.5 border rounded-xl text-sm" />
-              <input type="text" id="rev-tag" placeholder="Tag (e.g. NEET • Boys Hostel)" class="p-2.5 border rounded-xl text-sm" />
+              <input type="text" id="rev-tag" placeholder="Tag" class="p-2.5 border rounded-xl text-sm" />
               <select id="rev-rating" class="p-2.5 border rounded-xl text-sm bg-white"><option value="5">5 Stars</option><option value="4">4 Stars</option><option value="3">3 Stars</option></select>
             </div>
-            <textarea id="rev-comment" required rows="2" placeholder="Review text" class="w-full p-2.5 border rounded-xl text-sm"></textarea>
-            <div class="flex flex-wrap gap-2 items-center">
-              <input type="text" id="rev-photoUrl" placeholder="Photo URL (Optional)" class="flex-1 p-2.5 border rounded-xl text-sm" />
-              <label class="bg-indigo-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer">Upload<input type="file" accept="image/*" class="hidden" onchange="uploadMediaToInput(this, 'rev-photoUrl')" /></label>
-            </div>
+            <textarea id="rev-comment" required rows="2" placeholder="Comment" class="w-full p-2.5 border rounded-xl text-sm"></textarea>
+            <div class="flex flex-wrap gap-2 items-center"><input type="text" id="rev-photoUrl" placeholder="Photo URL" class="flex-1 p-2.5 border rounded-xl text-sm" /><label class="bg-indigo-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer">Upload<input type="file" accept="image/*" class="hidden" onchange="uploadMediaToInput(this, 'rev-photoUrl')" /></label></div>
             <label class="inline-flex items-center gap-2 text-xs font-bold"><input type="checkbox" id="rev-isActive" checked class="w-4 h-4" /> Active</label>
-            <div class="flex gap-2">
-              <button type="submit" class="bg-indigo-600 text-white font-bold px-6 py-2.5 rounded-xl text-sm">Save Review</button>
-              <button type="button" onclick="resetReviewForm()" class="bg-slate-200 text-slate-700 font-bold px-4 py-2.5 rounded-xl text-sm">Clear</button>
-            </div>
+            <div class="flex gap-2"><button type="submit" class="bg-indigo-600 text-white font-bold px-6 py-2.5 rounded-xl text-sm">Save</button><button type="button" onclick="resetReviewForm()" class="bg-slate-200 px-4 py-2.5 rounded-xl text-sm font-bold">Clear</button></div>
           </form>
         </div>
         <div id="reviews-admin-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
       </section>
 
-      <!-- TAB 9: FAQ -->
+      <!-- TAB 10: FAQ -->
       <section id="tab-faqs" class="tab-section hidden space-y-6">
         <div class="bg-white p-5 rounded-2xl border shadow-sm">
-          <h2 class="text-lg font-extrabold text-slate-900 mb-3">Add / Edit FAQ</h2>
+          <h2 class="text-lg font-extrabold mb-3">Add / Edit FAQ</h2>
           <form id="faq-form" class="space-y-3">
             <input type="hidden" id="faq-id" />
             <input type="text" id="faq-question" required placeholder="Question" class="w-full p-2.5 border rounded-xl text-sm" />
             <textarea id="faq-answer" required rows="2" placeholder="Answer" class="w-full p-2.5 border rounded-xl text-sm"></textarea>
-            <input type="number" id="faq-order" value="0" placeholder="Order" class="w-32 p-2.5 border rounded-xl text-sm" />
-            <div class="flex gap-2">
-              <button type="submit" class="bg-indigo-600 text-white font-bold px-6 py-2.5 rounded-xl text-sm">Save FAQ</button>
-              <button type="button" onclick="resetFaqForm()" class="bg-slate-200 text-slate-700 font-bold px-4 py-2.5 rounded-xl text-sm">Clear</button>
-            </div>
+            <input type="number" id="faq-order" value="0" class="w-32 p-2.5 border rounded-xl text-sm" />
+            <div class="flex gap-2"><button type="submit" class="bg-indigo-600 text-white font-bold px-6 py-2.5 rounded-xl text-sm">Save FAQ</button><button type="button" onclick="resetFaqForm()" class="bg-slate-200 px-4 py-2.5 rounded-xl text-sm font-bold">Clear</button></div>
           </form>
         </div>
         <div id="faqs-admin-list" class="space-y-3"></div>
       </section>
 
-      <!-- TAB 10: SECURITY -->
+      <!-- TAB 11: SECURITY -->
       <section id="tab-security" class="tab-section hidden">
         <div class="bg-white p-5 rounded-2xl border shadow-sm max-w-md">
-          <h2 class="text-lg font-extrabold text-slate-900 mb-3">Change Admin Login</h2>
+          <h2 class="text-lg font-extrabold mb-3">Change Admin Login</h2>
           <form id="security-form" class="space-y-3">
-            <input type="email" id="sec-email" placeholder="New Email (Optional)" class="w-full p-2.5 border rounded-xl text-sm" />
-            <input type="password" id="sec-password" minlength="6" placeholder="New Password (Min 6 chars)" class="w-full p-2.5 border rounded-xl text-sm" />
+            <input type="email" id="sec-email" placeholder="New Email" class="w-full p-2.5 border rounded-xl text-sm" />
+            <input type="password" id="sec-password" minlength="6" placeholder="New Password" class="w-full p-2.5 border rounded-xl text-sm" />
             <button type="submit" class="bg-indigo-600 text-white font-bold px-6 py-2.5 rounded-xl text-sm">Update Login</button>
           </form>
         </div>
@@ -416,10 +401,7 @@
   <div id="admin-chat-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl">
       <div class="bg-indigo-700 text-white p-4 flex justify-between items-center">
-        <div>
-          <h3 id="admin-chat-title" class="font-extrabold text-sm"></h3>
-          <p id="admin-chat-meta" class="text-[11px] text-indigo-200"></p>
-        </div>
+        <div><h3 id="admin-chat-title" class="font-extrabold text-sm"></h3><p id="admin-chat-meta" class="text-[11px] text-indigo-200"></p></div>
         <button id="close-admin-chat" class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div id="admin-chat-msgs" class="h-72 overflow-y-auto p-4 space-y-2 bg-slate-100"></div>
