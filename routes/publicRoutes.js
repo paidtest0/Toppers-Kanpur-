@@ -23,7 +23,7 @@ async function generateUniqueToken() {
 router.get('/home', async (req, res) => {
   try {
     const [settings, services, coaching, gallery, faqs, reviews, posts, offers] = await Promise.all([
-      SiteSettings.findOne().select('-notifications.telegramBotToken -notifications.telegramChatId -notifications.ntfyTopic'),
+      SiteSettings.findOne().select('-notifications.telegramBotToken -notifications.telegramChatId -notifications.ntfyTopic -vapidPrivateKey'),
       Service.find({ isActive: true }).sort({ order: 1, createdAt: 1 }),
       CoachingGuide.find({ isActive: true }).sort({ createdAt: -1 }),
       Gallery.find().sort({ createdAt: -1 }),
@@ -38,7 +38,6 @@ router.get('/home', async (req, res) => {
   }
 });
 
-// Payment Screenshot Upload by User during Booking
 router.post('/upload-proof', upload.single('image'), (req, res) => {
   if (!req.file) return res.status(400).json({ message: 'Screenshot upload nahi hua' });
   res.json({ url: req.file.path });
@@ -49,26 +48,19 @@ router.post('/posts/:id/like', async (req, res) => {
     const post = await Post.findByIdAndUpdate(req.params.id, { $inc: { likes: 1 } }, { new: true });
     if (!post) return res.status(404).json({ message: 'Post not found' });
     res.json({ likes: post.likes });
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
+  } catch (err) { res.status(500).json({ message: err.message }); }
 });
 
-// Create Inquiry / Support / Seat Booking with Unique Token
 router.post('/inquiry', async (req, res) => {
   try {
     const { name, phone, serviceId, offerId, serviceInterested, type, message, payment } = req.body;
-    if (!name || !phone) {
-      return res.status(400).json({ message: 'Naam aur Phone Number zaroori hai' });
-    }
+    if (!name || !phone) return res.status(400).json({ message: 'Naam aur Phone Number zaroori hai' });
 
     const token = await generateUniqueToken();
     const hasPayment = payment && (payment.utrNumber || payment.screenshotUrl || Number(payment.amount) > 0);
 
     const newInquiry = await Inquiry.create({
-      token,
-      name,
-      phone,
+      token, name, phone,
       serviceId: serviceId || null,
       offerId: offerId || null,
       serviceInterested: serviceInterested || 'General Inquiry',
@@ -90,47 +82,36 @@ router.post('/inquiry', async (req, res) => {
     sendPhoneNotification({
       title: `${type || 'Inquiry'} [${token}] - ${name}`,
       phone,
-      message: `Token: ${token}\nName: ${name}\nPhone: ${phone}\nService: ${serviceInterested || 'General'}\n${payment?.utrNumber ? `Paid: ₹${payment.amount} | UTR: ${payment.utrNumber}\n` : ''}Msg: ${message || 'N/A'}`
+      message: `Token: ${token}\nName: ${name} (${phone})\nService: ${serviceInterested || 'General'}\n${payment?.utrNumber ? `Paid: ₹${payment.amount} | UTR: ${payment.utrNumber}\n` : ''}Msg: ${message || 'N/A'}`
     });
 
-    res.status(201).json({
-      message: `Request submit ho gayi! Aapka Token: ${token}`,
-      token,
-      inquiry: newInquiry
-    });
+    res.status(201).json({ message: `Request submit ho gayi! Token: ${token}`, token, inquiry: newInquiry });
   } catch (err) {
     res.status(500).json({ message: 'Submit karne me error aaya', error: err.message });
   }
 });
 
-// Track Ticket by Token (TOP-1234) or Phone Number
 router.get('/track/:query', async (req, res) => {
   try {
     const q = String(req.params.query || '').trim();
     if (!q) return res.status(400).json({ message: 'Token ya Phone Number daalein' });
-
     const byToken = await Inquiry.findOne({ token: q.toUpperCase() });
     if (byToken) return res.json({ tickets: [byToken] });
-
     const digits = q.replace(/\D/g, '').slice(-10);
     if (digits.length >= 10) {
       const byPhone = await Inquiry.find({ phone: { $regex: digits + '$' } }).sort({ createdAt: -1 });
       return res.json({ tickets: byPhone });
     }
     res.json({ tickets: [] });
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
+  } catch (err) { res.status(500).json({ message: err.message }); }
 });
 
-// Live Chat: User Sends Message on Token
 router.post('/tickets/:token/chat', async (req, res) => {
   try {
     const { text } = req.body;
     if (!text || !text.trim()) return res.status(400).json({ message: 'Message khali hai' });
     const ticket = await Inquiry.findOne({ token: req.params.token.toUpperCase() });
     if (!ticket) return res.status(404).json({ message: 'Token nahi mila' });
-
     ticket.messages.push({ sender: 'user', text: text.trim() });
     await ticket.save();
 
@@ -139,11 +120,8 @@ router.post('/tickets/:token/chat', async (req, res) => {
       phone: ticket.phone,
       message: `${ticket.name}: ${text.trim()}`
     });
-
     res.json({ messages: ticket.messages });
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
+  } catch (err) { res.status(500).json({ message: err.message }); }
 });
 
 module.exports = router;
