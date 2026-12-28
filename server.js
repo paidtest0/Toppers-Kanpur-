@@ -7,7 +7,6 @@ const seedInitialData = require('./utils/seedData');
 
 const app = express();
 
-// Database Connect + Auto-Seed Default Data
 connectDB().then(() => {
   seedInitialData();
 });
@@ -16,19 +15,17 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Static Files
 app.use(express.static(path.join(__dirname, 'public')));
 
-// API Routes
 app.use('/api/public', require('./routes/publicRoutes'));
 app.use('/api/admin', require('./routes/adminRoutes'));
 
-// Admin Panel Page
-app.get('/admin', (req, res) => {
+// Proper /admin route (Website me kahi link nahi rahega)
+app.get(['/admin', '/admin/*'], (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'admin.html'));
 });
 
-// Main Website Fallback
+// Har clean URL support karega (/boys-hostel, /library, /coaching, /gallery, etc.)
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
