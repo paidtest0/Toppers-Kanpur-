@@ -8,33 +8,19 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <style>
     .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .line-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
-    /* Automatic Top Notice Ticker */
-    @keyframes tickerMove {
-      0% { transform: translateX(100%); }
-      100% { transform: translateX(-100%); }
-    }
-    .animate-ticker {
-      display: inline-block;
-      white-space: nowrap;
-      animation: tickerMove 22s linear infinite;
-    }
+    @keyframes tickerMove { 0% { transform: translateX(100%); } 100% { transform: translateX(-100%); } }
+    .animate-ticker { display: inline-block; white-space: nowrap; animation: tickerMove 24s linear infinite; }
     .animate-ticker:hover { animation-play-state: paused; }
-
-    /* Auto-Sliding Gallery Track */
-    @keyframes gallerySlide {
-      0% { transform: translateX(0); }
-      100% { transform: translateX(-50%); }
-    }
-    .animate-gallery {
-      display: flex;
-      width: max-content;
-      animation: gallerySlide 32s linear infinite;
-    }
+    @keyframes gallerySlide { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+    .animate-gallery { display: flex; width: max-content; animation: gallerySlide 32s linear infinite; }
     .animate-gallery:hover { animation-play-state: paused; }
+    @media print {
+      body * { visibility: hidden; }
+      #digital-id-card, #digital-id-card * { visibility: visible; }
+      #digital-id-card { position: absolute; left: 0; top: 0; width: 100%; }
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased pb-16 md:pb-0">
@@ -55,8 +41,8 @@
 
   <!-- Navbar -->
   <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-      <a href="/" onclick="routeNav(event, '/')" class="flex items-center gap-3 shrink-0">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <a href="/" onclick="routeNav(event, '/')" class="flex items-center gap-2.5 shrink-0">
         <div id="nav-logo-box" class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-extrabold text-xl shadow overflow-hidden">T</div>
         <div>
           <h1 id="nav-brand" class="text-xl font-extrabold tracking-tight text-slate-900 leading-none">TOPPER</h1>
@@ -64,75 +50,79 @@
         </div>
       </a>
 
-      <nav class="hidden lg:flex items-center gap-5 text-sm font-bold text-slate-700">
-        <a href="/" onclick="routeNav(event, '/')" class="nav-item hover:text-indigo-600 transition" data-nav="/">Home</a>
-        <a href="/services" onclick="routeNav(event, '/services')" class="nav-item hover:text-indigo-600 transition" data-nav="/services">Hostel & Library</a>
-        <a href="/coaching" onclick="routeNav(event, '/coaching')" class="nav-item hover:text-indigo-600 transition" data-nav="/coaching">NEET/IIT Guide</a>
-        <a href="/offers" onclick="routeNav(event, '/offers')" class="nav-item hover:text-indigo-600 transition" data-nav="/offers">Offers</a>
-        <a href="/updates" onclick="routeNav(event, '/updates')" class="nav-item hover:text-indigo-600 transition" data-nav="/updates">Updates</a>
-        <a href="/gallery" onclick="routeNav(event, '/gallery')" class="nav-item hover:text-indigo-600 transition" data-nav="/gallery">Gallery</a>
-        <a href="/track" onclick="routeNav(event, '/track')" class="nav-item text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg hover:bg-emerald-100 transition" data-nav="/track"><i class="fa-solid fa-comments mr-1"></i>Track & Chat</a>
-        <a href="/profile" onclick="routeNav(event, '/profile')" class="nav-item hover:text-indigo-600 transition" data-nav="/profile">Profile</a>
-        <a href="/contact" onclick="routeNav(event, '/contact')" class="nav-item hover:text-indigo-600 transition" data-nav="/contact">Help</a>
+      <nav class="hidden xl:flex items-center gap-4 text-sm font-bold text-slate-700">
+        <a href="/" onclick="routeNav(event, '/')" class="nav-item hover:text-indigo-600" data-nav="/">Home</a>
+        <a href="/services" onclick="routeNav(event, '/services')" class="nav-item hover:text-indigo-600" data-nav="/services">Hostel & Library</a>
+        <a href="/coaching" onclick="routeNav(event, '/coaching')" class="nav-item hover:text-indigo-600" data-nav="/coaching">NEET/IIT</a>
+        <a href="/offers" onclick="routeNav(event, '/offers')" class="nav-item hover:text-indigo-600" data-nav="/offers">Offers</a>
+        <a href="/updates" onclick="routeNav(event, '/updates')" class="nav-item hover:text-indigo-600" data-nav="/updates">Updates</a>
+        <a href="/gallery" onclick="routeNav(event, '/gallery')" class="nav-item hover:text-indigo-600" data-nav="/gallery">Gallery</a>
+        <a href="/track" onclick="routeNav(event, '/track')" class="nav-item hover:text-emerald-600" data-nav="/track">Track & Chat</a>
+        <a href="/student" onclick="routeNav(event, '/student')" class="nav-item bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded-lg hover:bg-indigo-100" data-nav="/student"><i class="fa-solid fa-id-card mr-1"></i>Student Login</a>
+        <a href="/profile" onclick="routeNav(event, '/profile')" class="nav-item hover:text-indigo-600" data-nav="/profile">Profile</a>
+        <a href="/contact" onclick="routeNav(event, '/contact')" class="nav-item hover:text-indigo-600" data-nav="/contact">Help</a>
       </nav>
 
       <div class="flex items-center gap-2">
-        <a href="/track" onclick="routeNav(event, '/track')" class="lg:hidden bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold px-2.5 py-2 rounded-xl">
-          <i class="fa-solid fa-comments"></i> Track
+        <button id="pwa-install-btn" class="hidden bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs font-extrabold px-3 py-2 rounded-xl shadow">
+          <i class="fa-solid fa-download mr-1"></i>Install App
+        </button>
+        <a href="/student" onclick="routeNav(event, '/student')" class="xl:hidden bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold px-2.5 py-2 rounded-xl">
+          <i class="fa-solid fa-id-card"></i> ID/Login
         </a>
-        <a id="nav-call-btn" href="tel:+919876543210" class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl shadow transition">
-          <i class="fa-solid fa-phone"></i> <span class="hidden sm:inline">Call Now</span>
+        <a id="nav-call-btn" href="tel:+919876543210" class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold px-3 py-2 rounded-xl shadow">
+          <i class="fa-solid fa-phone"></i> <span class="hidden sm:inline">Call</span>
         </a>
-        <button id="mobile-menu-btn" class="lg:hidden p-2 rounded-lg text-slate-700 hover:bg-slate-100">
+        <button id="mobile-menu-btn" class="xl:hidden p-2 rounded-lg text-slate-700 hover:bg-slate-100">
           <i class="fa-solid fa-bars text-xl"></i>
         </button>
       </div>
     </div>
 
     <!-- Mobile Menu -->
-    <div id="mobile-menu" class="hidden lg:hidden bg-white border-t border-slate-100 px-4 py-3 grid grid-cols-2 gap-2 text-xs font-bold">
-      <a href="/" onclick="routeNav(event, '/')" class="p-2.5 rounded-xl bg-slate-50 text-slate-700">🏠 Home</a>
-      <a href="/services" onclick="routeNav(event, '/services')" class="p-2.5 rounded-xl bg-slate-50 text-slate-700">🏢 All Services</a>
-      <a href="/boys-hostel" onclick="routeNav(event, '/boys-hostel')" class="p-2.5 rounded-xl bg-slate-50 text-slate-700">🛏️ Boys Hostel</a>
-      <a href="/girls-hostel" onclick="routeNav(event, '/girls-hostel')" class="p-2.5 rounded-xl bg-slate-50 text-slate-700">🏡 Girls Hostel</a>
-      <a href="/library" onclick="routeNav(event, '/library')" class="p-2.5 rounded-xl bg-slate-50 text-slate-700">📚 Topper Library</a>
-      <a href="/restaurant" onclick="routeNav(event, '/restaurant')" class="p-2.5 rounded-xl bg-slate-50 text-slate-700">🍽️ Restaurant</a>
-      <a href="/bhojnalaya" onclick="routeNav(event, '/bhojnalaya')" class="p-2.5 rounded-xl bg-slate-50 text-slate-700">🍛 Bhojnalaya</a>
-      <a href="/coaching" onclick="routeNav(event, '/coaching')" class="p-2.5 rounded-xl bg-slate-50 text-slate-700">🎓 NEET / IIT Guide</a>
-      <a href="/offers" onclick="routeNav(event, '/offers')" class="p-2.5 rounded-xl bg-amber-50 text-amber-800">🎁 Special Offers</a>
-      <a href="/updates" onclick="routeNav(event, '/updates')" class="p-2.5 rounded-xl bg-slate-50 text-slate-700">📢 Updates & Videos</a>
-      <a href="/gallery" onclick="routeNav(event, '/gallery')" class="p-2.5 rounded-xl bg-slate-50 text-slate-700">📸 Gallery</a>
-      <a href="/track" onclick="routeNav(event, '/track')" class="p-2.5 rounded-xl bg-emerald-50 text-emerald-700">💬 Token & Live Chat</a>
-      <a href="/profile" onclick="routeNav(event, '/profile')" class="p-2.5 rounded-xl bg-slate-50 text-slate-700">👤 Owner Profile</a>
-      <a href="/contact" onclick="routeNav(event, '/contact')" class="p-2.5 rounded-xl bg-indigo-50 text-indigo-700">📞 Help & Address</a>
+    <div id="mobile-menu" class="hidden xl:hidden bg-white border-t border-slate-100 px-4 py-3 grid grid-cols-2 gap-2 text-xs font-bold">
+      <a href="/" onclick="routeNav(event, '/')" class="p-2.5 rounded-xl bg-slate-50">🏠 Home</a>
+      <a href="/student" onclick="routeNav(event, '/student')" class="p-2.5 rounded-xl bg-indigo-50 text-indigo-700">🪪 Student Login / ID</a>
+      <a href="/boys-hostel" onclick="routeNav(event, '/boys-hostel')" class="p-2.5 rounded-xl bg-slate-50">🛏️ Boys Hostel</a>
+      <a href="/girls-hostel" onclick="routeNav(event, '/girls-hostel')" class="p-2.5 rounded-xl bg-slate-50">🏡 Girls Hostel</a>
+      <a href="/library" onclick="routeNav(event, '/library')" class="p-2.5 rounded-xl bg-slate-50">📚 Topper Library</a>
+      <a href="/bhojnalaya" onclick="routeNav(event, '/bhojnalaya')" class="p-2.5 rounded-xl bg-slate-50">🍛 Mess & Bhojnalaya</a>
+      <a href="/restaurant" onclick="routeNav(event, '/restaurant')" class="p-2.5 rounded-xl bg-slate-50">🍽️ Topper Restaurant</a>
+      <a href="/coaching" onclick="routeNav(event, '/coaching')" class="p-2.5 rounded-xl bg-slate-50">🎓 NEET / IIT Guide</a>
+      <a href="/offers" onclick="routeNav(event, '/offers')" class="p-2.5 rounded-xl bg-amber-50 text-amber-800">🎁 Offers</a>
+      <a href="/track" onclick="routeNav(event, '/track')" class="p-2.5 rounded-xl bg-emerald-50 text-emerald-700">💬 Track & Live Chat</a>
+      <a href="/gallery" onclick="routeNav(event, '/gallery')" class="p-2.5 rounded-xl bg-slate-50">📸 Gallery</a>
+      <a href="/updates" onclick="routeNav(event, '/updates')" class="p-2.5 rounded-xl bg-slate-50">📢 Updates & Videos</a>
+      <a href="/profile" onclick="routeNav(event, '/profile')" class="p-2.5 rounded-xl bg-slate-50">👤 Owner Profile</a>
+      <a href="/contact" onclick="routeNav(event, '/contact')" class="p-2.5 rounded-xl bg-slate-50">📞 Help & Address</a>
     </div>
   </header>
 
   <!-- ==================== PAGE 1: HOME (/) ==================== -->
   <section id="view-home" class="page-view">
-    <!-- Hero -->
-    <div class="bg-gradient-to-br from-indigo-800 via-indigo-900 to-slate-950 text-white py-12 sm:py-20 px-4">
+    <div class="bg-gradient-to-br from-indigo-800 via-indigo-900 to-slate-950 text-white py-10 sm:py-16 px-4">
       <div class="max-w-7xl mx-auto text-center">
-        <span class="inline-flex items-center gap-2 bg-white/10 border border-white/20 text-xs sm:text-sm font-semibold px-4 py-1.5 rounded-full mb-5">
-          <i class="fa-solid fa-location-dot text-amber-400"></i> Kakadeo Kanpur's #1 Complete Student Hub
+        <span class="inline-flex items-center gap-2 bg-white/10 border border-white/20 text-xs sm:text-sm font-semibold px-4 py-1.5 rounded-full mb-4">
+          <i class="fa-solid fa-location-dot text-amber-400"></i> Kakadeo & Complete Kanpur Student Hub
         </span>
         <h2 id="hero-title" class="text-3xl sm:text-5xl font-extrabold tracking-tight max-w-4xl mx-auto">Welcome to TOPPER Kanpur</h2>
-        <p id="hero-subtitle" class="mt-4 text-sm sm:text-lg text-indigo-100 max-w-2xl mx-auto"></p>
+        <p id="hero-subtitle" class="mt-3 text-sm sm:text-lg text-indigo-100 max-w-2xl mx-auto"></p>
 
-        <div class="mt-7 flex flex-wrap justify-center gap-3">
-          <a href="/services" onclick="routeNav(event, '/services')" class="bg-amber-400 hover:bg-amber-300 text-slate-900 font-extrabold px-6 py-3 rounded-xl shadow-lg text-sm sm:text-base transition">
-            <i class="fa-solid fa-bed mr-1"></i> Book Hostel / Library Seat
-          </a>
-          <a href="/coaching" onclick="routeNav(event, '/coaching')" class="bg-white/15 hover:bg-white/25 border border-white/30 text-white font-bold px-6 py-3 rounded-xl text-sm sm:text-base transition">
-            <i class="fa-solid fa-graduation-cap mr-1"></i> NEET / IIT Admission Guide
-          </a>
-          <a href="/track" onclick="routeNav(event, '/track')" class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-6 py-3 rounded-xl shadow-lg text-sm sm:text-base transition">
-            <i class="fa-solid fa-comments mr-1"></i> Track Token & Live Chat
-          </a>
+        <!-- 1-Tap Ultra-Easy Student Helper -->
+        <div class="mt-8 bg-white/10 backdrop-blur border border-white/20 rounded-3xl p-4 sm:p-6 max-w-5xl mx-auto">
+          <p class="text-xs sm:text-sm font-extrabold text-amber-300 uppercase tracking-wider mb-3">⚡ 1-Tap Student Helper: Aapko Kanpur Me Kya Chahiye?</p>
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs font-extrabold">
+            <a href="/boys-hostel" onclick="routeNav(event, '/boys-hostel')" class="bg-white text-slate-900 hover:bg-amber-300 rounded-2xl p-3.5 shadow transition flex flex-col items-center gap-1.5"><span class="text-2xl">🛏️</span>Boys Hostel</a>
+            <a href="/girls-hostel" onclick="routeNav(event, '/girls-hostel')" class="bg-white text-slate-900 hover:bg-amber-300 rounded-2xl p-3.5 shadow transition flex flex-col items-center gap-1.5"><span class="text-2xl">🏡</span>Girls Hostel</a>
+            <a href="/library" onclick="routeNav(event, '/library')" class="bg-white text-slate-900 hover:bg-amber-300 rounded-2xl p-3.5 shadow transition flex flex-col items-center gap-1.5"><span class="text-2xl">📚</span>AC Library</a>
+            <a href="/bhojnalaya" onclick="routeNav(event, '/bhojnalaya')" class="bg-white text-slate-900 hover:bg-amber-300 rounded-2xl p-3.5 shadow transition flex flex-col items-center gap-1.5"><span class="text-2xl">🍛</span>Mess / Food</a>
+            <a href="/coaching" onclick="routeNav(event, '/coaching')" class="bg-white text-slate-900 hover:bg-amber-300 rounded-2xl p-3.5 shadow transition flex flex-col items-center gap-1.5"><span class="text-2xl">🎓</span>NEET / IIT</a>
+            <a href="/student" onclick="routeNav(event, '/student')" class="bg-emerald-400 text-slate-950 hover:bg-emerald-300 rounded-2xl p-3.5 shadow transition flex flex-col items-center gap-1.5"><span class="text-2xl">🪪</span>Student ID</a>
+          </div>
         </div>
 
         <!-- Stats -->
-        <div class="mt-10 grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-4xl mx-auto">
+        <div class="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-4xl mx-auto">
           <div class="bg-white/10 border border-white/15 rounded-2xl p-3"><p id="stat-students" class="text-2xl font-extrabold text-amber-300">1500+</p><p class="text-[11px] text-indigo-100">Students Guided</p></div>
           <div class="bg-white/10 border border-white/15 rounded-2xl p-3"><p id="stat-facilities" class="text-2xl font-extrabold text-emerald-300">5+ Hubs</p><p class="text-[11px] text-indigo-100">Topper Facilities</p></div>
           <div class="bg-white/10 border border-white/15 rounded-2xl p-3"><p id="stat-exp" class="text-2xl font-extrabold text-sky-300">5+ Years</p><p class="text-[11px] text-indigo-100">Kanpur Trust</p></div>
@@ -141,149 +131,237 @@
       </div>
     </div>
 
-    <!-- Home: Services Overview (Click opens dedicated page!) -->
+    <!-- Home: Live Services & Seats -->
     <div class="max-w-7xl mx-auto px-4 py-12">
       <div class="flex items-center justify-between mb-6">
-        <div>
-          <span class="text-xs font-bold uppercase text-indigo-600">Explore Facilities</span>
-          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">TOPPER Hubs & Live Seats</h2>
-        </div>
+        <div><span class="text-xs font-bold uppercase text-indigo-600">Live Seat Availability</span><h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">TOPPER Facilities in Kanpur</h2></div>
         <a href="/services" onclick="routeNav(event, '/services')" class="text-xs sm:text-sm font-bold text-indigo-600 hover:underline">Sab Dekhein →</a>
       </div>
       <div id="home-services-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
     </div>
 
-    <!-- Home: Hot Offers Strip -->
-    <div class="bg-amber-50/80 border-y border-amber-200 py-10">
-      <div class="max-w-7xl mx-auto px-4">
-        <div class="flex items-center justify-between mb-6">
+    <!-- Home: Aaj Ka Mess Menu -->
+    <div class="max-w-7xl mx-auto px-4 pb-12">
+      <div class="bg-gradient-to-r from-orange-50 to-amber-50 border-2 border-amber-200 rounded-3xl p-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
-            <span class="text-xs font-bold uppercase text-amber-800">Limited Time Deals</span>
-            <h2 class="text-2xl font-extrabold text-slate-900">Special Student Offers 🎁</h2>
+            <span class="text-xs font-extrabold uppercase text-amber-800 bg-amber-200/70 px-3 py-1 rounded-full">Topper Bhojnalaya Live</span>
+            <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">🍛 Aaj Ka Ghar Jaisa Mess Menu</h3>
           </div>
+          <a href="/bhojnalaya" onclick="routeNav(event, '/bhojnalaya')" class="bg-amber-400 hover:bg-amber-300 text-slate-900 font-extrabold px-4 py-2 rounded-xl text-xs">Join Monthly Mess →</a>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+          <div class="bg-white p-4 rounded-2xl border border-amber-200"><p class="font-extrabold text-amber-700 text-xs uppercase mb-1">☀️ Breakfast</p><p id="menu-breakfast" class="font-semibold text-slate-800"></p></div>
+          <div class="bg-white p-4 rounded-2xl border border-amber-200"><p class="font-extrabold text-emerald-700 text-xs uppercase mb-1">🍽️ Lunch</p><p id="menu-lunch" class="font-semibold text-slate-800"></p></div>
+          <div class="bg-white p-4 rounded-2xl border border-amber-200"><p class="font-extrabold text-indigo-700 text-xs uppercase mb-1">🌙 Dinner</p><p id="menu-dinner" class="font-semibold text-slate-800"></p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Home: Offers -->
+    <div class="bg-amber-50/70 border-y border-amber-200 py-10">
+      <div class="max-w-7xl mx-auto px-4">
+        <div class="flex items-center justify-between mb-5">
+          <h2 class="text-2xl font-extrabold text-slate-900">Special Student Offers 🎁</h2>
           <a href="/offers" onclick="routeNav(event, '/offers')" class="text-xs sm:text-sm font-bold text-amber-800 hover:underline">All Offers →</a>
         </div>
         <div id="home-offers-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
       </div>
     </div>
 
-    <!-- Home: Auto-Sliding Continuous Gallery Strip (Rectangle Cards + Title Below!) -->
+    <!-- Home: Auto-Sliding Gallery -->
     <div class="py-12 bg-slate-100 overflow-hidden">
       <div class="max-w-7xl mx-auto px-4 flex items-center justify-between mb-6">
-        <div>
-          <span class="text-xs font-bold uppercase text-indigo-600">Live Visual Tour</span>
-          <h2 class="text-2xl font-extrabold text-slate-900">TOPPER Auto-Sliding Gallery</h2>
-        </div>
+        <div><span class="text-xs font-bold uppercase text-indigo-600">Visual Tour</span><h2 class="text-2xl font-extrabold text-slate-900">TOPPER Photo Gallery</h2></div>
         <a href="/gallery" onclick="routeNav(event, '/gallery')" class="text-xs sm:text-sm font-bold text-indigo-600 hover:underline">Full Gallery →</a>
       </div>
-      <div class="w-full overflow-hidden">
-        <div id="home-gallery-marquee" class="animate-gallery gap-4 px-4"></div>
-      </div>
+      <div class="w-full overflow-hidden"><div id="home-gallery-marquee" class="animate-gallery gap-4 px-4"></div></div>
     </div>
 
-    <!-- Home: Quick Token Tracker Box -->
-    <div class="max-w-4xl mx-auto px-4 py-12">
-      <div class="bg-gradient-to-r from-emerald-600 to-teal-700 rounded-3xl p-6 sm:p-8 text-white shadow-xl flex flex-col sm:flex-row items-center justify-between gap-6">
+    <!-- Home: Quick Token Tracker & Student Portal CTA -->
+    <div class="max-w-5xl mx-auto px-4 py-12 grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div class="bg-gradient-to-br from-emerald-600 to-teal-700 rounded-3xl p-6 text-white shadow-lg space-y-3">
+        <h3 class="text-xl font-extrabold">🎫 Token Track & Live Chat</h3>
+        <p class="text-emerald-100 text-xs">Booking / Inquiry status check karein aur seedha Admin se chat karein.</p>
+        <div class="flex gap-2">
+          <input type="text" id="home-track-input" placeholder="Token (TOP-1042) ya Phone" class="flex-1 px-3.5 py-2.5 rounded-xl text-slate-900 text-sm font-bold outline-none" />
+          <button onclick="quickTrackFromHome()" class="bg-amber-400 text-slate-900 font-extrabold px-4 py-2.5 rounded-xl text-sm">Track</button>
+        </div>
+      </div>
+      <div class="bg-gradient-to-br from-indigo-600 to-violet-700 rounded-3xl p-6 text-white shadow-lg flex flex-col justify-between space-y-3">
         <div>
-          <h3 class="text-xl sm:text-2xl font-extrabold">Apna Booking / Request Token Track Karein</h3>
-          <p class="text-emerald-100 text-xs sm:text-sm mt-1">Status dekhein (Approved hua ya nahi) aur Admin se Live Chat karein!</p>
+          <h3 class="text-xl font-extrabold">🪪 TOPPER Student ID & Fee Portal</h3>
+          <p class="text-indigo-100 text-xs mt-1">Apna Room/Seat No., Verified Digital ID Card aur Monthly Fee status dekhein.</p>
         </div>
-        <div class="flex w-full sm:w-auto gap-2">
-          <input type="text" id="home-track-input" placeholder="Token (TOP-1042) ya Phone" class="flex-1 sm:w-56 px-4 py-2.5 rounded-xl text-slate-900 text-sm font-bold outline-none" />
-          <button onclick="quickTrackFromHome()" class="bg-amber-400 hover:bg-amber-300 text-slate-900 font-extrabold px-5 py-2.5 rounded-xl text-sm shrink-0">Track</button>
-        </div>
+        <a href="/student" onclick="routeNav(event, '/student')" class="bg-white text-indigo-700 font-extrabold text-center py-2.5 rounded-xl text-sm shadow">Student Login / Register →</a>
       </div>
     </div>
 
     <!-- Home: Reviews -->
-    <div class="max-w-7xl mx-auto px-4 pb-14">
+    <div class="max-w-7xl mx-auto px-4 pb-12">
       <h2 class="text-2xl font-extrabold text-slate-900 text-center mb-6">Students & Parents Reviews ⭐</h2>
       <div id="home-reviews-grid" class="grid grid-cols-1 md:grid-cols-3 gap-5"></div>
     </div>
   </section>
 
-  <!-- ==================== PAGE 2: ALL SERVICES (/services) ==================== -->
-  <section id="view-services" class="page-view hidden max-w-7xl mx-auto px-4 py-10">
-    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
-      <div>
-        <span class="text-xs font-bold uppercase text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">All TOPPER Facilities</span>
-        <h2 class="text-2xl sm:text-4xl font-extrabold text-slate-900 mt-2">Hostels, Library, Restaurant & Bhojnalaya</h2>
+  <!-- ==================== PAGE 2: STUDENT AUTH & DIGITAL ID PORTAL (/student) ==================== -->
+  <section id="view-student" class="page-view hidden max-w-4xl mx-auto px-4 py-10">
+    <!-- Auth Box (Login / Signup) -->
+    <div id="stu-auth-box" class="bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden max-w-md mx-auto p-6 sm:p-8">
+      <div class="text-center mb-5">
+        <span class="bg-indigo-100 text-indigo-700 text-xs font-extrabold px-3 py-1 rounded-full">Original Student Portal</span>
+        <h2 class="text-2xl font-extrabold text-slate-900 mt-2">TOPPER Student Account</h2>
+        <p class="text-xs text-slate-500 mt-1">Verified Digital ID Card, Room/Seat & Fee History ke liye Login ya Signup karein.</p>
       </div>
-      <div class="relative w-full md:w-72">
-        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-sm"></i>
-        <input type="text" id="service-search" placeholder="Search Hostel, Library..." class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none" />
+
+      <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl mb-5 text-xs font-extrabold">
+        <button id="tab-stu-login" onclick="toggleStudentAuth('login')" class="py-2 rounded-lg bg-white text-indigo-700 shadow">Login</button>
+        <button id="tab-stu-reg" onclick="toggleStudentAuth('register')" class="py-2 rounded-lg text-slate-600">New Student Signup</button>
+      </div>
+
+      <form id="stu-login-form" class="space-y-3">
+        <input type="text" id="stu-login-phone" required placeholder="10-Digit Mobile No. ya Email" class="w-full p-3 border rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+        <input type="password" id="stu-login-pass" required placeholder="Password" class="w-full p-3 border rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+        <button type="submit" id="stu-login-btn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold py-3 rounded-xl shadow">Login Karein</button>
+      </form>
+
+      <form id="stu-register-form" class="hidden space-y-3">
+        <input type="text" id="stu-reg-name" required placeholder="Student Full Name *" class="w-full p-2.5 border rounded-xl text-sm" />
+        <input type="tel" id="stu-reg-phone" required placeholder="10-Digit Mobile / WhatsApp *" class="w-full p-2.5 border rounded-xl text-sm" />
+        <div class="grid grid-cols-2 gap-2">
+          <select id="stu-reg-course" class="p-2.5 border rounded-xl text-sm bg-white"><option value="NEET">NEET</option><option value="IIT-JEE">IIT-JEE</option><option value="Foundation">Foundation</option><option value="Other">Other</option></select>
+          <input type="text" id="stu-reg-coaching" placeholder="Coaching (Optional)" class="p-2.5 border rounded-xl text-sm" />
+        </div>
+        <input type="tel" id="stu-reg-guardian" placeholder="Parent / Guardian Mobile No." class="w-full p-2.5 border rounded-xl text-sm" />
+        <input type="password" id="stu-reg-pass" required minlength="6" placeholder="Password banayein (Min 6 chars) *" class="w-full p-2.5 border rounded-xl text-sm" />
+        <button type="submit" id="stu-reg-btn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3 rounded-xl shadow">Create Verified Account</button>
+      </form>
+      <p id="stu-auth-msg" class="hidden text-center text-xs font-bold mt-3 p-2.5 rounded-xl"></p>
+    </div>
+
+    <!-- Student Dashboard (Logged In) -->
+    <div id="stu-dashboard-box" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-2xl font-extrabold text-slate-900">Welcome, <span id="stu-dash-name" class="text-indigo-700"></span>!</h2>
+        <div class="flex gap-2">
+          <button onclick="window.print()" class="bg-slate-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl"><i class="fa-solid fa-print mr-1"></i>Save / Print ID</button>
+          <button onclick="studentLogout()" class="bg-red-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl">Logout</button>
+        </div>
+      </div>
+
+      <!-- Digital ID Card -->
+      <div id="digital-id-card" class="bg-gradient-to-br from-indigo-900 via-indigo-800 to-slate-900 text-white rounded-3xl p-6 shadow-2xl border-2 border-amber-400/60">
+        <div class="flex flex-wrap justify-between items-center gap-2 border-b border-white/20 pb-3 mb-4">
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-lg bg-amber-400 text-slate-900 font-extrabold flex items-center justify-center">T</span>
+            <div><p class="font-extrabold text-sm leading-none">TOPPER KANPUR</p><p class="text-[10px] text-indigo-200">Official Student Digital Pass</p></div>
+          </div>
+          <span id="id-verified-badge" class="text-xs font-extrabold px-3 py-1 rounded-full"></span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-5 items-center">
+          <div class="sm:col-span-3 flex flex-col items-center">
+            <div id="id-photo-box" class="w-24 h-24 rounded-2xl border-2 border-white/70 bg-indigo-700 overflow-hidden flex items-center justify-center text-3xl font-extrabold">S</div>
+            <p id="id-code" class="text-xs font-extrabold text-amber-300 mt-2 tracking-wider"></p>
+          </div>
+          <div class="sm:col-span-6 space-y-1.5 text-xs sm:text-sm">
+            <p class="text-lg font-extrabold text-white" id="id-name"></p>
+            <p class="text-indigo-200"><strong>Course:</strong> <span id="id-course"></span></p>
+            <p class="text-indigo-200"><strong>Facility:</strong> <span id="id-facility" class="text-white font-bold"></span></p>
+            <p class="text-indigo-200"><strong>Room / Seat:</strong> <span id="id-room-seat" class="text-amber-300 font-extrabold"></span></p>
+            <p class="text-indigo-200"><strong>Mess / Shift:</strong> <span id="id-shift-mess"></span></p>
+            <p class="text-indigo-200"><strong>Fee Status:</strong> <span id="id-fee-status" class="font-extrabold"></span> <span id="id-valid-till" class="text-[11px] text-indigo-200"></span></p>
+          </div>
+          <div class="sm:col-span-3 flex flex-col items-center bg-white p-2 rounded-2xl">
+            <img id="id-qr-img" src="" alt="ID QR" class="w-24 h-24 object-contain" />
+            <p class="text-[9px] font-extrabold text-slate-800 mt-1">SCAN TO VERIFY</p>
+          </div>
+        </div>
+        <p id="id-admin-note" class="hidden mt-4 bg-white/10 text-amber-200 text-xs p-2.5 rounded-xl font-semibold"></p>
+      </div>
+
+      <!-- Actions: Pay Monthly Fee & Update Photo -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-white p-5 rounded-2xl border shadow-sm space-y-3">
+          <h3 class="font-extrabold text-slate-900">💳 Monthly Fee / Renewal Pay Karein</h3>
+          <p class="text-xs text-slate-500">Hostel, Library ya Mess ki monthly fee seedha UPI QR se pay karke instant receipt paayein.</p>
+          <button id="stu-pay-fee-btn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm">Pay Monthly Fee via UPI QR →</button>
+        </div>
+
+        <form id="stu-profile-form" class="bg-white p-5 rounded-2xl border shadow-sm space-y-2.5">
+          <h3 class="font-extrabold text-slate-900 text-sm">✏️ Update Photo & Profile</h3>
+          <div class="grid grid-cols-2 gap-2">
+            <input type="text" id="stu-edit-name" placeholder="Name" class="p-2 border rounded-xl text-xs" />
+            <input type="text" id="stu-edit-coaching" placeholder="Coaching Name" class="p-2 border rounded-xl text-xs" />
+          </div>
+          <div class="flex gap-2 items-center">
+            <input type="text" id="stu-edit-photo" placeholder="Photo URL" class="flex-1 p-2 border rounded-xl text-xs" />
+            <label class="bg-indigo-600 text-white text-xs font-bold px-3 py-2 rounded-xl cursor-pointer">Upload<input type="file" accept="image/*" class="hidden" onchange="uploadStudentPhoto(this)" /></label>
+          </div>
+          <button type="submit" class="bg-indigo-600 text-white font-bold px-4 py-2 rounded-xl text-xs">Save Profile</button>
+        </form>
+      </div>
+
+      <!-- Student's Bookings & Tickets -->
+      <div class="bg-white p-5 rounded-2xl border shadow-sm">
+        <h3 class="font-extrabold text-slate-900 mb-3">📋 Meri Bookings & Support Tokens</h3>
+        <div id="stu-tickets-list" class="space-y-3"></div>
       </div>
     </div>
+  </section>
+
+  <!-- ==================== PAGE 3: ALL SERVICES (/services) ==================== -->
+  <section id="view-services" class="page-view hidden max-w-7xl mx-auto px-4 py-10">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+      <div><span class="text-xs font-bold uppercase text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">All TOPPER Facilities</span><h2 class="text-2xl sm:text-4xl font-extrabold text-slate-900 mt-2">Hostels, Library, Restaurant & Bhojnalaya</h2></div>
+      <div class="relative w-full md:w-72"><i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-sm"></i><input type="text" id="service-search" placeholder="Search..." class="w-full pl-10 pr-4 py-2 rounded-xl border text-sm bg-white outline-none" /></div>
+    </div>
     <div id="service-filters" class="flex gap-2 overflow-x-auto no-scrollbar pb-3 mb-6">
-      <button data-cat="All" class="service-filter-btn px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap bg-indigo-600 text-white shadow">All Services</button>
+      <button data-cat="All" class="service-filter-btn px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap bg-indigo-600 text-white shadow">All</button>
       <button data-cat="Hostel" class="service-filter-btn px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap bg-white text-slate-700 border">Hostels</button>
       <button data-cat="Library" class="service-filter-btn px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap bg-white text-slate-700 border">Library</button>
-      <button data-cat="Food" class="service-filter-btn px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap bg-white text-slate-700 border">Restaurant & Bhojnalaya</button>
-      <button data-cat="Service" class="service-filter-btn px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap bg-white text-slate-700 border">Other Services</button>
+      <button data-cat="Food" class="service-filter-btn px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap bg-white text-slate-700 border">Restaurant & Mess</button>
+      <button data-cat="Service" class="service-filter-btn px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap bg-white text-slate-700 border">Others</button>
     </div>
     <div id="services-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
   </section>
 
-  <!-- ==================== PAGE 3: DEDICATED SERVICE PAGE (/boys-hostel, /library, etc.) ==================== -->
+  <!-- ==================== PAGE 4: DEDICATED SERVICE PAGE (/boys-hostel, /library...) ==================== -->
   <section id="view-service-detail" class="page-view hidden max-w-5xl mx-auto px-4 py-8">
-    <button onclick="routeNav(event, '/services')" class="text-xs font-bold text-indigo-600 hover:underline mb-4 inline-flex items-center gap-1">
-      <i class="fa-solid fa-arrow-left"></i> Sabhi Services Par Wapas Jayein
-    </button>
-    <div class="bg-white rounded-3xl border border-slate-200 shadow-lg overflow-hidden">
+    <button onclick="routeNav(event, '/services')" class="text-xs font-bold text-indigo-600 hover:underline mb-4 inline-flex items-center gap-1"><i class="fa-solid fa-arrow-left"></i> Sabhi Services</button>
+    <div class="bg-white rounded-3xl border shadow-lg overflow-hidden">
       <div class="relative bg-slate-900">
         <img id="sd-img" src="" alt="" class="w-full h-64 sm:h-96 object-cover" />
         <button id="sd-prev-img" class="hidden absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/50 text-white flex items-center justify-center"><i class="fa-solid fa-chevron-left"></i></button>
         <button id="sd-next-img" class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/50 text-white flex items-center justify-center"><i class="fa-solid fa-chevron-right"></i></button>
       </div>
       <div id="sd-thumbs" class="hidden flex gap-2 p-3 bg-slate-100 overflow-x-auto"></div>
-
       <div class="p-6 sm:p-8 space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex flex-wrap items-center gap-2">
-            <span id="sd-cat" class="text-xs font-bold uppercase px-3 py-1 rounded-full bg-indigo-100 text-indigo-700"></span>
-            <span id="sd-badge" class="hidden text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-800"></span>
-          </div>
+          <div class="flex flex-wrap gap-2"><span id="sd-cat" class="text-xs font-bold uppercase px-3 py-1 rounded-full bg-indigo-100 text-indigo-700"></span><span id="sd-badge" class="hidden text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-800"></span></div>
           <span id="sd-seats-badge" class="text-xs font-extrabold px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-800"></span>
         </div>
-
-        <div>
-          <h2 id="sd-title" class="text-2xl sm:text-4xl font-extrabold text-slate-900"></h2>
-          <p id="sd-price" class="text-emerald-600 font-extrabold text-lg mt-1"></p>
-        </div>
-
+        <div><h2 id="sd-title" class="text-2xl sm:text-4xl font-extrabold text-slate-900"></h2><p id="sd-price" class="text-emerald-600 font-extrabold text-lg mt-1"></p></div>
         <div id="sd-offer" class="hidden bg-amber-50 border border-amber-200 text-amber-900 text-sm font-bold p-3.5 rounded-2xl"></div>
         <p id="sd-desc" class="text-slate-600 leading-relaxed text-sm sm:text-base"></p>
         <div id="sd-meta" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm bg-slate-50 p-4 rounded-2xl border"></div>
         <div id="sd-features" class="flex flex-wrap gap-2"></div>
-
-        <!-- Optional Service Video -->
         <div id="sd-video-box" class="hidden rounded-2xl overflow-hidden border bg-black aspect-video"></div>
-
         <div class="pt-3 flex flex-wrap gap-3">
-          <button id="sd-book-btn" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3.5 px-6 rounded-2xl shadow-lg text-sm sm:text-base">
-            <i class="fa-solid fa-qrcode mr-1"></i> Pay & Book Seat Now
-          </button>
-          <button id="sd-inq-btn" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 px-5 rounded-2xl text-sm">
-            Free Inquiry
-          </button>
-          <a id="sd-wa-btn" href="#" target="_blank" class="bg-slate-900 hover:bg-slate-800 text-white font-bold py-3.5 px-5 rounded-2xl text-sm flex items-center gap-1.5">
-            <i class="fa-brands fa-whatsapp text-emerald-400 text-lg"></i> WhatsApp
-          </a>
-          <button id="sd-share-btn" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-3.5 px-4 rounded-2xl text-sm"><i class="fa-solid fa-share-nodes"></i></button>
+          <button id="sd-book-btn" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3.5 px-6 rounded-2xl shadow-lg text-sm sm:text-base"><i class="fa-solid fa-qrcode mr-1"></i> Pay & Book Seat Now</button>
+          <button id="sd-inq-btn" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 px-5 rounded-2xl text-sm">Free Inquiry</button>
+          <a id="sd-wa-btn" href="#" target="_blank" class="bg-slate-900 text-white font-bold py-3.5 px-5 rounded-2xl text-sm flex items-center gap-1.5"><i class="fa-brands fa-whatsapp text-emerald-400 text-lg"></i> WhatsApp</a>
+          <button id="sd-share-btn" class="bg-slate-200 text-slate-800 font-bold py-3.5 px-4 rounded-2xl text-sm"><i class="fa-solid fa-share-nodes"></i></button>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ==================== PAGE 4: KANPUR NEET/IIT COACHING (/coaching) ==================== -->
+  <!-- ==================== PAGE 5: COACHING (/coaching) ==================== -->
   <section id="view-coaching" class="page-view hidden max-w-7xl mx-auto px-4 py-10">
-    <div class="text-center mb-8">
-      <span class="text-xs font-bold uppercase text-amber-800 bg-amber-100 px-3 py-1 rounded-full">Kanpur Admission Agent</span>
-      <h2 class="text-2xl sm:text-4xl font-extrabold text-slate-900 mt-2">TOPPER NEET & IIT Coaching Guide</h2>
-      <p class="text-slate-600 mt-2 max-w-2xl mx-auto text-sm">Kakadeo Kanpur ki top coaching centers me right admission, scholarship aur seat booking guidance.</p>
-    </div>
+    <div class="text-center mb-8"><span class="text-xs font-bold uppercase text-amber-800 bg-amber-100 px-3 py-1 rounded-full">Kanpur Admission Guide</span><h2 class="text-2xl sm:text-4xl font-extrabold text-slate-900 mt-2">TOPPER NEET & IIT Coaching Guide</h2></div>
     <div id="coaching-filters" class="flex flex-wrap justify-center gap-2 mb-8">
-      <button data-exam="All" class="coaching-filter-btn px-4 py-2 rounded-full text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow">All Exams</button>
+      <button data-exam="All" class="coaching-filter-btn px-4 py-2 rounded-full text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow">All</button>
       <button data-exam="NEET" class="coaching-filter-btn px-4 py-2 rounded-full text-xs sm:text-sm font-bold bg-white text-slate-700 border">NEET</button>
       <button data-exam="IIT-JEE" class="coaching-filter-btn px-4 py-2 rounded-full text-xs sm:text-sm font-bold bg-white text-slate-700 border">IIT-JEE</button>
       <button data-exam="Foundation" class="coaching-filter-btn px-4 py-2 rounded-full text-xs sm:text-sm font-bold bg-white text-slate-700 border">Foundation</button>
@@ -291,183 +369,151 @@
     <div id="coaching-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
   </section>
 
-  <!-- ==================== PAGE 5: SPECIAL OFFERS (/offers) ==================== -->
+  <!-- ==================== PAGE 6: OFFERS (/offers) ==================== -->
   <section id="view-offers" class="page-view hidden max-w-7xl mx-auto px-4 py-10">
-    <div class="text-center mb-8">
-      <span class="text-xs font-bold uppercase text-rose-700 bg-rose-100 px-3 py-1 rounded-full">Student Special Deals</span>
-      <h2 class="text-2xl sm:text-4xl font-extrabold text-slate-900 mt-2">TOPPER Live Offers & Combos</h2>
-      <p class="text-slate-600 mt-1 text-sm">Offer khatm hone se pehle online QR se apni seat lock karein!</p>
-    </div>
+    <div class="text-center mb-8"><span class="text-xs font-bold uppercase text-rose-700 bg-rose-100 px-3 py-1 rounded-full">Student Deals</span><h2 class="text-2xl sm:text-4xl font-extrabold text-slate-900 mt-2">TOPPER Live Offers & Combos</h2></div>
     <div id="offers-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
   </section>
 
-  <!-- ==================== PAGE 6: GALLERY (/gallery) ==================== -->
+  <!-- ==================== PAGE 7: GALLERY (/gallery) ==================== -->
   <section id="view-gallery" class="page-view hidden py-10">
-    <div class="max-w-7xl mx-auto px-4 mb-8 text-center">
-      <span class="text-xs font-bold uppercase text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">Photo Showcase</span>
-      <h2 class="text-2xl sm:text-4xl font-extrabold text-slate-900 mt-2">TOPPER Photo Gallery</h2>
-    </div>
-    <div class="w-full overflow-hidden bg-slate-200/60 py-5 mb-8">
-      <div id="gallery-auto-strip" class="animate-gallery gap-4 px-4"></div>
-    </div>
+    <div class="max-w-7xl mx-auto px-4 mb-6 text-center"><span class="text-xs font-bold uppercase text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">Showcase</span><h2 class="text-2xl sm:text-4xl font-extrabold text-slate-900 mt-2">TOPPER Photo Gallery</h2></div>
+    <div class="w-full overflow-hidden bg-slate-200/60 py-5 mb-8"><div id="gallery-auto-strip" class="animate-gallery gap-4 px-4"></div></div>
     <div class="max-w-7xl mx-auto px-4">
       <div id="gallery-filters" class="flex flex-wrap justify-center gap-2 mb-6"></div>
       <div id="gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5"></div>
     </div>
   </section>
 
-  <!-- ==================== PAGE 7: SOCIAL UPDATES & VIDEOS (/updates) ==================== -->
+  <!-- ==================== PAGE 8: UPDATES (/updates) ==================== -->
   <section id="view-updates" class="page-view hidden max-w-7xl mx-auto px-4 py-10">
-    <div class="text-center mb-8">
-      <span class="text-xs font-bold uppercase text-rose-600 bg-rose-50 px-3 py-1 rounded-full">Live Notice & Video Feed</span>
-      <h2 class="text-2xl sm:text-4xl font-extrabold text-slate-900 mt-2">TOPPER Updates & Videos</h2>
-    </div>
+    <div class="text-center mb-8"><span class="text-xs font-bold uppercase text-rose-600 bg-rose-50 px-3 py-1 rounded-full">Notice & Video Feed</span><h2 class="text-2xl sm:text-4xl font-extrabold text-slate-900 mt-2">TOPPER Updates & Videos</h2></div>
     <div id="posts-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
   </section>
 
-  <!-- ==================== PAGE 8: TOKEN TRACKER & LIVE CHAT (/track) ==================== -->
+  <!-- ==================== PAGE 9: TRACK & LIVE CHAT (/track) ==================== -->
   <section id="view-track" class="page-view hidden max-w-4xl mx-auto px-4 py-10">
-    <div class="text-center mb-6">
-      <span class="text-xs font-bold uppercase text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full">Real-Time Tracking & Chat</span>
-      <h2 class="text-2xl sm:text-4xl font-extrabold text-slate-900 mt-2">Token Status & Live Chat</h2>
-      <p class="text-slate-600 text-sm mt-1">Apna Token Number (e.g. TOP-1042) ya Mobile Number daalkar Approval Status dekhein aur Chat karein.</p>
-    </div>
-
-    <div class="bg-white p-4 sm:p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+    <div class="text-center mb-6"><span class="text-xs font-bold uppercase text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full">Live Tracking & Chat</span><h2 class="text-2xl sm:text-4xl font-extrabold text-slate-900 mt-2">Token Status & Live Chat</h2></div>
+    <div class="bg-white p-4 sm:p-6 rounded-3xl border shadow-sm space-y-4">
       <div class="flex flex-col sm:flex-row gap-2">
-        <input type="text" id="track-input" placeholder="Token (TOP-1042) ya 10-digit Phone daalein" class="flex-1 px-4 py-3 rounded-xl border border-slate-300 text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-500" />
-        <button onclick="searchToken()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-3 rounded-xl text-sm">Check Status</button>
+        <input type="text" id="track-input" placeholder="Token (TOP-1042) ya 10-digit Phone" class="flex-1 px-4 py-3 rounded-xl border text-sm font-bold outline-none" />
+        <button onclick="searchToken()" class="bg-indigo-600 text-white font-bold px-6 py-3 rounded-xl text-sm">Check Status</button>
       </div>
       <div id="recent-tokens-bar" class="hidden flex flex-wrap items-center gap-2 text-xs"></div>
     </div>
-
     <div id="track-results" class="mt-6 space-y-6"></div>
   </section>
 
-  <!-- ==================== PAGE 9: HIGH-PROFILE OWNER & HUB PROFILE (/profile) ==================== -->
+  <!-- ==================== PAGE 10: PROFILE (/profile) ==================== -->
   <section id="view-profile" class="page-view hidden max-w-6xl mx-auto px-4 py-10 space-y-8">
-    <div class="bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden grid grid-cols-1 md:grid-cols-12">
-      <div class="md:col-span-5 bg-gradient-to-br from-indigo-800 via-indigo-900 to-slate-950 p-8 flex flex-col items-center justify-center text-white text-center">
-        <div id="owner-photo-box" class="w-44 h-44 rounded-3xl border-4 border-amber-400 shadow-2xl overflow-hidden bg-indigo-600 flex items-center justify-center text-5xl font-bold mb-4">
-          <i class="fa-solid fa-user-tie"></i>
-        </div>
+    <div class="bg-white rounded-3xl shadow-xl border overflow-hidden grid grid-cols-1 md:grid-cols-12">
+      <div class="md:col-span-5 bg-gradient-to-br from-indigo-800 to-slate-950 p-8 flex flex-col items-center justify-center text-white text-center">
+        <div id="owner-photo-box" class="w-44 h-44 rounded-3xl border-4 border-amber-400 shadow-2xl overflow-hidden bg-indigo-600 flex items-center justify-center text-5xl font-bold mb-4"><i class="fa-solid fa-user-tie"></i></div>
         <h2 id="owner-name" class="text-2xl font-extrabold">Founder - TOPPER</h2>
-        <p id="owner-role" class="text-amber-300 text-sm font-bold mt-1">Director & Kanpur Admission Guide</p>
-        <span id="owner-exp" class="mt-3 inline-block bg-white/15 px-4 py-1.5 rounded-full text-xs font-semibold">5+ Years Experience</span>
+        <p id="owner-role" class="text-amber-300 text-sm font-bold mt-1"></p>
+        <span id="owner-exp" class="mt-3 inline-block bg-white/15 px-4 py-1.5 rounded-full text-xs font-semibold"></span>
       </div>
       <div class="md:col-span-7 p-6 sm:p-10 space-y-5">
-        <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Verified Kanpur Study Mentor</span>
-        <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Aapka Trusted Kanpur Education Partner</h3>
+        <span class="text-xs font-bold uppercase text-indigo-600">Verified Kanpur Study Mentor</span>
+        <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Aapka Apna Kanpur Education Partner</h3>
         <p id="owner-bio" class="text-slate-600 leading-relaxed text-sm sm:text-base"></p>
-        <div class="grid grid-cols-2 gap-3 text-xs font-bold">
-          <div class="bg-slate-50 p-3 rounded-xl border">✅ Direct Coaching Counseling</div>
-          <div class="bg-slate-50 p-3 rounded-xl border">✅ Verified Boys & Girls Hostel</div>
-          <div class="bg-slate-50 p-3 rounded-xl border">✅ Peaceful AC Study Library</div>
-          <div class="bg-slate-50 p-3 rounded-xl border">✅ Pure Veg Mess & Restaurant</div>
-        </div>
-        <div class="flex flex-wrap gap-3 pt-2">
-          <a id="owner-call-btn" href="#" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-3 rounded-xl shadow flex items-center gap-2 text-sm"><i class="fa-solid fa-phone"></i> Call Direct</a>
-          <a id="owner-wa-btn" href="#" target="_blank" class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-5 py-3 rounded-xl shadow flex items-center gap-2 text-sm"><i class="fa-brands fa-whatsapp text-lg"></i> WhatsApp</a>
+        <div class="flex flex-wrap gap-3">
+          <a id="owner-call-btn" href="#" class="bg-indigo-600 text-white font-bold px-5 py-3 rounded-xl shadow text-sm"><i class="fa-solid fa-phone mr-1"></i>Call Direct</a>
+          <a id="owner-wa-btn" href="#" target="_blank" class="bg-emerald-500 text-white font-bold px-5 py-3 rounded-xl shadow text-sm"><i class="fa-brands fa-whatsapp mr-1"></i>WhatsApp</a>
         </div>
       </div>
     </div>
-
     <div id="video-tour-box" class="hidden bg-white p-4 sm:p-6 rounded-3xl border shadow-sm">
-      <h3 class="text-xl font-extrabold text-slate-900 mb-4">🎥 TOPPER Kanpur Campus & Study Video Tour</h3>
+      <h3 class="text-xl font-extrabold mb-4">🎥 TOPPER Campus Video Tour</h3>
       <div id="about-video-container" class="rounded-2xl overflow-hidden bg-black aspect-video"></div>
     </div>
   </section>
 
-  <!-- ==================== PAGE 10: CONTACT, HELP, FAQ & ADDRESS (/contact) ==================== -->
+  <!-- ==================== PAGE 11: CONTACT & FAQ (/contact) ==================== -->
   <section id="view-contact" class="page-view hidden">
     <div class="bg-slate-900 text-white py-12 px-4">
       <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8">
         <div class="lg:col-span-6 space-y-6">
-          <div>
-            <span class="text-xs font-bold uppercase text-amber-400">24x7 Student Help & Support</span>
-            <h2 class="text-2xl sm:text-4xl font-extrabold mt-1">Contact & Address</h2>
-          </div>
+          <div><span class="text-xs font-bold uppercase text-amber-400">24x7 Student Support</span><h2 class="text-2xl sm:text-4xl font-extrabold mt-1">Contact & Address</h2></div>
           <div class="space-y-4 text-sm">
             <div class="flex items-start gap-3"><div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-amber-400"><i class="fa-solid fa-location-dot"></i></div><div><p class="font-bold">Address</p><p id="contact-address" class="text-slate-300"></p></div></div>
             <div class="flex items-start gap-3"><div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-emerald-400"><i class="fa-solid fa-phone"></i></div><div><p class="font-bold">Phone & WhatsApp</p><p id="contact-phone" class="text-slate-300"></p></div></div>
             <div class="flex items-start gap-3"><div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-indigo-400"><i class="fa-solid fa-envelope"></i></div><div><p class="font-bold">Email</p><p id="contact-email" class="text-slate-300"></p><p id="contact-hours" class="text-slate-400 text-xs"></p></div></div>
           </div>
           <div id="social-links" class="flex flex-wrap gap-3"></div>
-          <div class="rounded-2xl overflow-hidden border border-white/15 h-56 bg-slate-800">
-            <iframe id="google-map" src="" class="w-full h-full border-0" allowfullscreen="" loading="lazy"></iframe>
-          </div>
+          <div class="rounded-2xl overflow-hidden border border-white/15 h-56 bg-slate-800"><iframe id="google-map" src="" class="w-full h-full border-0" allowfullscreen="" loading="lazy"></iframe></div>
         </div>
-
         <div class="lg:col-span-6 bg-white text-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl">
           <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900">Send Inquiry / Get Token</h3>
-          <p class="text-sm text-slate-500 mt-1">Submit karne par turant Token ID aur Live Chat access milega!</p>
           <form id="inquiry-form" class="mt-5 space-y-4">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <input type="text" id="inq-name" required placeholder="Aapka Naam *" class="w-full px-4 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
-              <input type="tel" id="inq-phone" required placeholder="Mobile / WhatsApp *" class="w-full px-4 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input type="text" id="inq-name" required placeholder="Aapka Naam *" class="w-full px-4 py-2.5 rounded-xl border text-sm" />
+              <input type="tel" id="inq-phone" required placeholder="Mobile / WhatsApp *" class="w-full px-4 py-2.5 rounded-xl border text-sm" />
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <select id="inq-type" class="w-full px-4 py-2.5 rounded-xl border text-sm bg-white">
-                <option value="Inquiry">New Admission / Booking Inquiry</option>
-                <option value="Support">Help / Support Request</option>
-              </select>
+              <select id="inq-type" class="w-full px-4 py-2.5 rounded-xl border text-sm bg-white"><option value="Inquiry">Admission / Booking Inquiry</option><option value="Support">Help / Support</option></select>
               <select id="inq-service" class="w-full px-4 py-2.5 rounded-xl border text-sm bg-white"></select>
             </div>
-            <textarea id="inq-message" rows="3" placeholder="Apna sawal ya requirement likhein..." class="w-full px-4 py-2.5 rounded-xl border text-sm outline-none"></textarea>
-            <button type="submit" id="inq-submit-btn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl shadow-lg">Request Submit Karein</button>
+            <textarea id="inq-message" rows="3" placeholder="Message..." class="w-full px-4 py-2.5 rounded-xl border text-sm"></textarea>
+            <button type="submit" id="inq-submit-btn" class="w-full bg-indigo-600 text-white font-bold py-3 rounded-xl shadow-lg">Submit Karein</button>
             <div id="inq-feedback" class="hidden p-4 rounded-xl text-sm font-semibold text-center"></div>
           </form>
         </div>
       </div>
     </div>
-
-    <div class="max-w-4xl mx-auto px-4 py-12">
-      <h3 class="text-2xl font-extrabold text-slate-900 text-center mb-6">Aksar Pooche Jaane Wale Sawal (FAQ)</h3>
-      <div id="faq-list" class="space-y-3"></div>
-    </div>
+    <div class="max-w-4xl mx-auto px-4 py-12"><h3 class="text-2xl font-extrabold text-center mb-6">Aksar Pooche Jaane Wale Sawal</h3><div id="faq-list" class="space-y-3"></div></div>
   </section>
 
-  <!-- Clean Footer (ZERO Admin Link!) -->
-  <footer class="bg-slate-950 text-slate-400 py-6 border-t border-slate-800 text-xs sm:text-sm">
-    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-      <p>© <span id="footer-year"></span> <strong id="footer-brand" class="text-white">TOPPER</strong> Kanpur. All Rights Reserved.</p>
-      <div class="flex flex-wrap gap-4">
-        <a href="/services" onclick="routeNav(event, '/services')" class="hover:text-white">Services</a>
-        <a href="/coaching" onclick="routeNav(event, '/coaching')" class="hover:text-white">NEET/IIT</a>
-        <a href="/offers" onclick="routeNav(event, '/offers')" class="hover:text-white">Offers</a>
-        <a href="/track" onclick="routeNav(event, '/track')" class="hover:text-white">Track Token</a>
-        <a href="/profile" onclick="routeNav(event, '/profile')" class="hover:text-white">Profile</a>
-        <a href="/contact" onclick="routeNav(event, '/contact')" class="hover:text-white">Support</a>
+  <!-- Kanpur-Wide SEO Directory & Clean Footer (ZERO Admin Link!) -->
+  <footer class="bg-slate-950 text-slate-400 pt-10 pb-8 border-t border-slate-800 text-xs">
+    <div class="max-w-7xl mx-auto px-4 space-y-6">
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-5">
+        <p class="font-extrabold text-slate-200 mb-2">📍 Serving All Major Student & Coaching Areas Across Kanpur:</p>
+        <div class="flex flex-wrap gap-2 text-[11px]">
+          <a href="/boys-hostel-in-kanpur" onclick="routeNav(event, '/boys-hostel-in-kanpur')" class="bg-slate-800 hover:text-white px-2.5 py-1 rounded-lg">Boys Hostel in Kakadeo & Kanpur</a>
+          <a href="/girls-hostel-in-kanpur" onclick="routeNav(event, '/girls-hostel-in-kanpur')" class="bg-slate-800 hover:text-white px-2.5 py-1 rounded-lg">Safe Girls Hostel in Kanpur</a>
+          <a href="/library-in-kanpur" onclick="routeNav(event, '/library-in-kanpur')" class="bg-slate-800 hover:text-white px-2.5 py-1 rounded-lg">AC Study Library in Kanpur</a>
+          <a href="/mess-tiffin-in-kanpur" onclick="routeNav(event, '/mess-tiffin-in-kanpur')" class="bg-slate-800 hover:text-white px-2.5 py-1 rounded-lg">Student Mess & Bhojnalaya Kanpur</a>
+          <a href="/neet-iit-coaching-kanpur" onclick="routeNav(event, '/neet-iit-coaching-kanpur')" class="bg-slate-800 hover:text-white px-2.5 py-1 rounded-lg">NEET & IIT Coaching Admission Kanpur</a>
+          <span class="px-2 py-1 text-slate-500">Kakadeo • Kalyanpur • Rawatpur • Swaroop Nagar • Gumti No. 5 • Govind Nagar • Civil Lines • Barra • Kidwai Nagar • Shastri Nagar</span>
+        </div>
+      </div>
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 border-t border-slate-900">
+        <p>© <span id="footer-year"></span> <strong id="footer-brand" class="text-white">TOPPER</strong> Kanpur. All Rights Reserved.</p>
+        <div class="flex flex-wrap gap-4">
+          <a href="/services" onclick="routeNav(event, '/services')" class="hover:text-white">Services</a>
+          <a href="/student" onclick="routeNav(event, '/student')" class="hover:text-white">Student ID</a>
+          <a href="/track" onclick="routeNav(event, '/track')" class="hover:text-white">Track Token</a>
+          <a href="/contact" onclick="routeNav(event, '/contact')" class="hover:text-white">Support</a>
+        </div>
       </div>
     </div>
   </footer>
 
   <!-- Mobile Bottom Navigation -->
   <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 shadow-2xl grid grid-cols-5 text-[10px] font-bold text-slate-600 py-1.5">
-    <a href="/" onclick="routeNav(event, '/')" class="flex flex-col items-center py-1 hover:text-indigo-600"><i class="fa-solid fa-house text-base mb-0.5"></i>Home</a>
-    <a href="/services" onclick="routeNav(event, '/services')" class="flex flex-col items-center py-1 hover:text-indigo-600"><i class="fa-solid fa-building text-base mb-0.5"></i>Services</a>
-    <a href="/offers" onclick="routeNav(event, '/offers')" class="flex flex-col items-center py-1 hover:text-amber-600"><i class="fa-solid fa-gift text-base mb-0.5"></i>Offers</a>
-    <a href="/track" onclick="routeNav(event, '/track')" class="flex flex-col items-center py-1 text-emerald-600"><i class="fa-solid fa-comments text-base mb-0.5"></i>Track/Chat</a>
-    <a href="/contact" onclick="routeNav(event, '/contact')" class="flex flex-col items-center py-1 hover:text-indigo-600"><i class="fa-solid fa-headset text-base mb-0.5"></i>Help</a>
+    <a href="/" onclick="routeNav(event, '/')" class="flex flex-col items-center py-1"><i class="fa-solid fa-house text-base mb-0.5"></i>Home</a>
+    <a href="/services" onclick="routeNav(event, '/services')" class="flex flex-col items-center py-1"><i class="fa-solid fa-building text-base mb-0.5"></i>Services</a>
+    <a href="/student" onclick="routeNav(event, '/student')" class="flex flex-col items-center py-1 text-indigo-600"><i class="fa-solid fa-id-card text-base mb-0.5"></i>Student ID</a>
+    <a href="/track" onclick="routeNav(event, '/track')" class="flex flex-col items-center py-1 text-emerald-600"><i class="fa-solid fa-comments text-base mb-0.5"></i>Chat/Track</a>
+    <a href="/contact" onclick="routeNav(event, '/contact')" class="flex flex-col items-center py-1"><i class="fa-solid fa-headset text-base mb-0.5"></i>Help</a>
   </nav>
 
   <!-- Floating WhatsApp & Call -->
   <div class="fixed bottom-20 md:bottom-5 right-4 z-40 flex flex-col gap-2.5">
-    <a id="float-wa" href="#" target="_blank" class="w-12 h-12 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white shadow-xl flex items-center justify-center text-2xl"><i class="fa-brands fa-whatsapp"></i></a>
-    <a id="float-call" href="#" class="w-12 h-12 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white shadow-xl flex items-center justify-center text-xl"><i class="fa-solid fa-phone"></i></a>
+    <a id="float-wa" href="#" target="_blank" class="w-12 h-12 rounded-full bg-emerald-500 text-white shadow-xl flex items-center justify-center text-2xl"><i class="fa-brands fa-whatsapp"></i></a>
+    <a id="float-call" href="#" class="w-12 h-12 rounded-full bg-indigo-600 text-white shadow-xl flex items-center justify-center text-xl"><i class="fa-solid fa-phone"></i></a>
   </div>
 
   <!-- UPI QR SEAT BOOKING MODAL -->
   <div id="booking-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-md w-full max-h-[92vh] overflow-y-auto shadow-2xl p-6 relative">
       <button id="close-booking-modal" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
-      <span class="text-[11px] font-extrabold uppercase text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-full">Online Seat Booking</span>
+      <span class="text-[11px] font-extrabold uppercase text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-full">Online Booking</span>
       <h3 id="book-service-name" class="text-xl font-extrabold text-slate-900 mt-2"></h3>
       <p id="book-amount-badge" class="text-sm font-extrabold text-indigo-700 mt-1"></p>
-
-      <!-- QR Payment Box -->
-      <div id="book-qr-box" class="mt-4 bg-slate-50 border border-slate-200 rounded-2xl p-4 text-center space-y-2">
-        <p class="text-xs font-bold text-slate-700">1. QR Code Scan karke Payment Karein</p>
+      <div id="book-qr-box" class="mt-4 bg-slate-50 border rounded-2xl p-4 text-center space-y-2">
+        <p class="text-xs font-bold text-slate-700">1. QR Scan karke Payment Karein</p>
         <img id="book-qr-img" src="" alt="UPI QR" class="hidden w-44 h-44 mx-auto rounded-xl border bg-white object-contain p-1" />
         <div class="flex items-center justify-center gap-2 text-xs font-bold bg-white p-2 rounded-xl border">
           <span id="book-upi-id" class="text-slate-800"></span>
@@ -475,7 +521,6 @@
         </div>
         <a id="book-upi-link" href="#" class="inline-block bg-indigo-600 text-white text-xs font-bold px-4 py-2 rounded-xl">📱 GPay / PhonePe / Paytm se Pay Karein</a>
       </div>
-
       <form id="booking-form" class="mt-4 space-y-3">
         <input type="hidden" id="book-service-id" />
         <input type="hidden" id="book-offer-id" />
@@ -484,19 +529,17 @@
         <input type="tel" id="book-phone" required placeholder="WhatsApp Mobile No. *" class="w-full p-2.5 border rounded-xl text-sm" />
         <input type="text" id="book-utr" required placeholder="Payment UTR / Transaction ID *" class="w-full p-2.5 border rounded-xl text-sm" />
         <div class="bg-slate-50 p-2.5 rounded-xl border text-xs">
-          <label class="font-bold block mb-1">Payment Screenshot Upload Karein (Optional)</label>
+          <label class="font-bold block mb-1">Payment Screenshot (Optional)</label>
           <input type="file" accept="image/*" onchange="uploadBookingProof(this)" class="w-full text-xs" />
           <input type="hidden" id="book-screenshot-url" />
           <p id="book-screenshot-status" class="text-emerald-600 font-bold mt-1"></p>
         </div>
-        <textarea id="book-msg" rows="2" placeholder="Room preference / Shift / Message..." class="w-full p-2.5 border rounded-xl text-sm"></textarea>
-        <button type="submit" id="book-submit-btn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3 rounded-xl shadow">Confirm Booking & Get Token</button>
+        <textarea id="book-msg" rows="2" placeholder="Room / Shift / Message..." class="w-full p-2.5 border rounded-xl text-sm"></textarea>
+        <button type="submit" id="book-submit-btn" class="w-full bg-emerald-600 text-white font-extrabold py-3 rounded-xl shadow">Confirm Booking & Get Token</button>
       </form>
-
       <div id="booking-success-box" class="hidden mt-4 bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-center space-y-2">
         <p class="text-emerald-800 font-extrabold">🎉 Booking Submit Ho Gayi!</p>
-        <p class="text-xs text-slate-600">Aapka Tracking Token:</p>
-        <p id="booked-token-display" class="text-2xl font-extrabold text-indigo-700 tracking-wider"></p>
+        <p id="booked-token-display" class="text-2xl font-extrabold text-indigo-700"></p>
         <button id="go-track-booked-btn" class="w-full bg-indigo-600 text-white font-bold py-2.5 rounded-xl text-sm">Track Status & Live Chat →</button>
       </div>
     </div>
@@ -508,11 +551,7 @@
     <button id="lightbox-prev" class="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/15 text-white flex items-center justify-center"><i class="fa-solid fa-chevron-left"></i></button>
     <button id="lightbox-next" class="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/15 text-white flex items-center justify-center"><i class="fa-solid fa-chevron-right"></i></button>
     <img id="lightbox-img" src="" alt="" class="max-h-[75vh] max-w-full rounded-xl object-contain" />
-    <div class="text-center mt-3 max-w-xl">
-      <p id="lightbox-title" class="text-white text-base font-bold"></p>
-      <p id="lightbox-desc" class="text-slate-300 text-xs mt-1"></p>
-      <p id="lightbox-counter" class="text-amber-400 text-xs font-bold mt-1"></p>
-    </div>
+    <div class="text-center mt-3 max-w-xl"><p id="lightbox-title" class="text-white text-base font-bold"></p><p id="lightbox-desc" class="text-slate-300 text-xs mt-1"></p><p id="lightbox-counter" class="text-amber-400 text-xs font-bold mt-1"></p></div>
   </div>
 
   <script src="/js/main.js"></script>
