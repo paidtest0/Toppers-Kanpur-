@@ -37,36 +37,31 @@ function urlBase64ToUint8Array(base64String) {
   return outputArray;
 }
 
-// Direct Phone Chrome Push Notification Subscribe
 window.subscribePhonePush = async function () {
   try {
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-      return showToast('Aapka browser Push Notification support nahi karta. Chrome use karein.', true);
+      return showToast('Aapka browser Push support nahi karta. Chrome use karein.', true);
     }
     const perm = await Notification.requestPermission();
     if (perm !== 'granted') {
-      return showToast('Notification permission block hai! Chrome Settings -> Site Settings me Notifications Allow karein.', true);
+      return showToast('Permission block hai! Chrome Site Settings me Notifications Allow karein.', true);
     }
     const reg = await navigator.serviceWorker.register('/sw.js');
     await navigator.serviceWorker.ready;
-
     const { publicKey } = await apiFetch('/api/admin/push/public-key');
-    if (!publicKey) return showToast('VAPID key missing — Server restart karein', true);
+    if (!publicKey) return showToast('VAPID key missing — server restart karein', true);
 
     const subscription = await reg.pushManager.subscribe({
       userVisibleOnly: true,
       applicationServerKey: urlBase64ToUint8Array(publicKey)
     });
-
     await apiFetch('/api/admin/push/subscribe', {
       method: 'POST',
       body: JSON.stringify({ subscription, deviceLabel: navigator.userAgent.slice(0, 45) })
     });
     playBeep();
-    showToast('✅ Phone Chrome Notification Connect Ho Gaya! Ab Test button dabayein.');
-  } catch (err) {
-    showToast('Push error: ' + err.message, true);
-  }
+    showToast('✅ Phone Chrome Notification Connect Ho Gaya!');
+  } catch (err) { showToast('Push error: ' + err.message, true); }
 };
 
 window.testPhoneNotification = async function () {
@@ -116,9 +111,15 @@ window.switchTab = function (tabName) {
   document.getElementById(`tab-${tabName}`).classList.remove('hidden');
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.className = btn.dataset.tab === tabName
-      ? 'tab-btn px-3.5 py-2 rounded-lg whitespace-nowrap bg-white text-indigo-800'
+      ? 'tab-btn px-3.5 py-2 rounded-lg whitespace-nowrap bg-white text-indigo-900'
       : 'tab-btn px-3.5 py-2 rounded-lg whitespace-nowrap text-indigo-100';
   });
+  if (tabName === 'erp' && window.loadErpSummary) window.loadErpSummary();
+  if (tabName === 'records' && window.loadRecordsTab) window.loadRecordsTab();
+  if (tabName === 'attendance' && window.loadLogsTab) window.loadLogsTab();
+  if (tabName === 'restaurant' && window.loadRestaurantAdminTab) window.loadRestaurantAdminTab();
+  if (tabName === 'expenses' && window.loadExpensesTab) window.loadExpensesTab();
+  if (tabName === 'tests' && window.loadTestsAdminTab) window.loadTestsAdminTab();
 };
 
 async function initDashboard() {
@@ -141,7 +142,7 @@ async function initDashboard() {
       renderInquiries();
       if (activeChatId) renderChatModalMessages(activeChatId);
     } catch (e) {}
-  }, 8000);
+  }, 10000);
 }
 
 window.loadAllAdminData = async function () {
@@ -170,6 +171,7 @@ window.loadAllAdminData = async function () {
     renderGalleryAdmin();
     renderReviewsAdmin();
     renderFaqsAdmin();
+    if (typeof window.loadErpDashboard === 'function') await window.loadErpDashboard();
   } catch (err) { showToast(err.message, true); }
 };
 
@@ -185,16 +187,11 @@ window.uploadMediaToInput = async function (fileInput, targetInputId, previewId 
   } catch (err) { showToast('Upload error: ' + err.message, true); }
 };
 
-window.appendUploadedUrl = async function (fileInput, textareaId) {
-  const file = fileInput.files[0]; if (!file) return;
-  showToast('Uploading...');
-  const formData = new FormData(); formData.append('image', file);
-  try {
-    const data = await apiFetch('/api/admin/upload', { method: 'POST', body: formData });
-    const ta = document.getElementById(textareaId);
-    ta.value = ta.value.trim() ? `${ta.value.trim()}\n${data.url}` : data.url;
-    showToast('✅ Added!');
-  } catch (err) { showToast('Error: ' + err.message, true); }
+// 1-Tap WhatsApp Bill Link Helper
+window.buildWhatsAppBillUrl = function (phone, text) {
+  const d = String(phone || '').replace(/\D/g, '').slice(-10);
+  if (d.length < 10) return '#';
+  return `https://wa.me/91${d}?text=${encodeURIComponent(text)}`;
 };
 
 // 1. INQUIRIES & LIVE CHAT
@@ -229,14 +226,14 @@ function renderInquiries() {
         ${hasPay ? `<div class="bg-emerald-50 border border-emerald-200 p-2.5 rounded-xl text-xs space-y-1"><p class="font-bold text-emerald-900">💳 Paid: ₹${pay.amount} • UTR: ${esc(pay.utrNumber)}</p><p class="text-emerald-700">Payment: <strong>${esc(pay.paymentStatus)}</strong> ${inq.seatDeducted ? '(Seat Deducted ✓)' : ''}</p>${pay.screenshotUrl ? `<a href="${esc(pay.screenshotUrl)}" target="_blank" class="text-indigo-600 underline font-bold inline-block">Screenshot Dekhein ↗</a>` : ''}</div>` : ''}
         <p class="text-xs text-slate-600">${esc(inq.message || 'No message')}</p>
         <div class="flex gap-1.5">
-          <input type="text" id="remark-${inq._id}" value="${esc(inq.adminRemark || '')}" placeholder="Admin note (student ko dikhega)" class="flex-1 px-2.5 py-1.5 border rounded-lg text-xs" />
+          <input type="text" id="remark-${inq._id}" value="${esc(inq.adminRemark || '')}" placeholder="Admin note" class="flex-1 px-2.5 py-1.5 border rounded-lg text-xs" />
           <button onclick="saveInquiryUpdate('${inq._id}')" class="bg-slate-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Save</button>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t text-xs">
           <button onclick="openAdminChat('${inq._id}')" class="bg-emerald-600 text-white px-3 py-1.5 rounded-lg font-bold"><i class="fa-solid fa-comments mr-1"></i>Live Chat (${inq.messages?.length || 0})</button>
           <div class="flex gap-1.5">
             <a href="tel:${esc(inq.phone)}" class="bg-indigo-600 text-white px-2.5 py-1.5 rounded-lg font-bold"><i class="fa-solid fa-phone"></i></a>
-            <a href="https://wa.me/91${esc(inq.phone.replace(/\D/g, '').slice(-10))}" target="_blank" class="bg-emerald-500 text-white px-2.5 py-1.5 rounded-lg font-bold"><i class="fa-brands fa-whatsapp"></i></a>
+            <a href="${buildWhatsAppBillUrl(inq.phone, `Hello ${inq.name}, TOPPER Kanpur se aapke Token ${inq.token} ke baare me update.`)}" target="_blank" class="bg-emerald-500 text-white px-2.5 py-1.5 rounded-lg font-bold"><i class="fa-brands fa-whatsapp"></i></a>
             <button onclick="deleteItem('/api/admin/inquiries/${inq._id}')" class="bg-red-100 text-red-600 px-2.5 py-1.5 rounded-lg font-bold"><i class="fa-solid fa-trash"></i></button>
           </div>
         </div>
@@ -284,8 +281,7 @@ document.getElementById('admin-chat-form').addEventListener('submit', async (e) 
   e.preventDefault();
   const id = document.getElementById('admin-chat-id').value;
   const input = document.getElementById('admin-chat-input');
-  const text = input.value.trim(); if (!text) return;
-  input.value = '';
+  const text = input.value.trim(); if (!text) return; input.value = '';
   try {
     const updated = await apiFetch(`/api/admin/inquiries/${id}/chat`, { method: 'POST', body: JSON.stringify({ text }) });
     const idx = adminData.inquiries.findIndex(x => x._id === id);
@@ -294,107 +290,112 @@ document.getElementById('admin-chat-form').addEventListener('submit', async (e) 
   } catch (err) { showToast(err.message, true); }
 });
 
-// 2. VERIFIED STUDENTS MANAGER
+// 2. ALL STUDENTS MANAGER (With Aadhaar, Parents, Deposit, Bakaya & 1-Tap WhatsApp)
 document.getElementById('student-search')?.addEventListener('input', () => renderStudentsAdmin());
 
 function renderStudentsAdmin() {
   const q = (document.getElementById('student-search')?.value || '').toLowerCase().trim();
   const list = (adminData.students || []).filter(s =>
-    !q || s.name.toLowerCase().includes(q) || s.phone.includes(q) || (s.studentCode || '').toLowerCase().includes(q)
+    !q || s.name.toLowerCase().includes(q) || s.phone.includes(q) || (s.studentCode || '').toLowerCase().includes(q) || (s.aadhaarOrIdNo || '').includes(q)
   );
   const box = document.getElementById('students-admin-list');
-  if (!list.length) { box.innerHTML = `<p class="text-slate-500 text-sm">Koi student account nahi mila.</p>`; return; }
+  if (!list.length) { box.innerHTML = `<p class="text-slate-500 text-sm">Koi student nahi mila.</p>`; return; }
 
-  box.innerHTML = list.map(s => `
-    <div class="bg-white p-4 rounded-2xl border shadow-sm space-y-3">
-      <div class="flex justify-between items-start">
-        <div>
-          <span class="bg-indigo-100 text-indigo-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full">${esc(s.studentCode)}</span>
-          <h4 class="font-extrabold text-slate-900 mt-1">${esc(s.name)}</h4>
-          <p class="text-xs text-slate-500">${esc(s.phone)} • ${esc(s.course)} ${s.coachingName ? `(${esc(s.coachingName)})` : ''}</p>
-        </div>
-        <label class="inline-flex items-center gap-1.5 text-xs font-extrabold ${s.isVerified ? 'text-emerald-700' : 'text-amber-700'} bg-slate-100 px-2.5 py-1.5 rounded-lg">
-          <input type="checkbox" id="stu-ver-${s._id}" ${s.isVerified ? 'checked' : ''} class="w-4 h-4" /> Verified
-        </label>
-      </div>
+  const upi = adminData.settings?.upiId || 'topperkanpur@upi';
+  box.innerHTML = list.map(s => {
+    const stuMsg = `Namaste ${s.name},\nTOPPER Kanpur Record Update:\nFacility: ${s.assignedFacility} (${s.roomOrSeatNo})\nMonthly Fee: ₹${s.monthlyFee}\nTotal Bakaya (Due): ₹${s.dueBalance || 0}\nNext Due Date: ${s.nextDueDate || s.validTill || '-'}\nPay via UPI: ${upi}`;
+    const parentMsg = `Namaste ${s.parentName || 'Parent'},\nTOPPER Kanpur se aapke child ${s.name} (${s.roomOrSeatNo}) ka update:\nFee Status: ${s.feeStatus} | Bakaya: ₹${s.dueBalance || 0}\nContact: ${adminData.settings?.phone || ''}`;
 
-      <div class="grid grid-cols-2 gap-2 text-xs">
-        <div><label class="font-bold block text-[10px]">Assigned Facility</label><input type="text" id="stu-fac-${s._id}" value="${esc(s.assignedFacility || '')}" placeholder="e.g. Topper Boys Hostel" class="w-full p-2 border rounded-lg" /></div>
-        <div><label class="font-bold block text-[10px]">Room / Seat No.</label><input type="text" id="stu-room-${s._id}" value="${esc(s.roomOrSeatNo || '')}" placeholder="e.g. Room 204 / Seat L-12" class="w-full p-2 border rounded-lg" /></div>
-        <div><label class="font-bold block text-[10px]">Shift / Plan</label><input type="text" id="stu-shift-${s._id}" value="${esc(s.shiftOrPlan || '')}" placeholder="AC Room / Full Day" class="w-full p-2 border rounded-lg" /></div>
-        <div><label class="font-bold block text-[10px]">Mess Plan</label><input type="text" id="stu-mess-${s._id}" value="${esc(s.messPlan || '')}" placeholder="3 Times Veg / None" class="w-full p-2 border rounded-lg" /></div>
-        <div><label class="font-bold block text-[10px]">Monthly Fee (₹)</label><input type="number" id="stu-fee-${s._id}" value="${s.monthlyFee || 0}" class="w-full p-2 border rounded-lg" /></div>
-        <div><label class="font-bold block text-[10px]">Fee Status</label>
-          <select id="stu-feestatus-${s._id}" class="w-full p-2 border rounded-lg bg-white">
-            <option value="Paid" ${s.feeStatus === 'Paid' ? 'selected' : ''}>🟢 Paid</option>
-            <option value="Due" ${s.feeStatus === 'Due' ? 'selected' : ''}>🔴 Due</option>
-            <option value="Pending" ${s.feeStatus === 'Pending' ? 'selected' : ''}>🟡 Pending</option>
-          </select>
+    return `
+      <div class="bg-white p-4 rounded-2xl border shadow-sm space-y-2.5">
+        <div class="flex justify-between items-start gap-2">
+          <div>
+            <span class="bg-indigo-100 text-indigo-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full">${esc(s.studentCode)}</span>
+            ${(s.dueBalance || 0) > 0 ? `<span class="bg-rose-100 text-rose-700 text-[10px] font-extrabold px-2 py-0.5 rounded-full ml-1">Bakaya: ₹${s.dueBalance}</span>` : `<span class="bg-emerald-100 text-emerald-700 text-[10px] font-extrabold px-2 py-0.5 rounded-full ml-1">Clear</span>`}
+            <h4 class="font-extrabold text-slate-900 mt-1">${esc(s.name)}</h4>
+            <p class="text-xs text-slate-500">📱 ${esc(s.phone)} • ${esc(s.course)}</p>
+          </div>
+          <label class="inline-flex items-center gap-1 text-xs font-extrabold bg-slate-100 px-2.5 py-1.5 rounded-lg">
+            <input type="checkbox" id="stu-ver-${s._id}" ${s.isVerified ? 'checked' : ''} class="w-4 h-4" /> Verified
+          </label>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <input type="text" id="stu-parent-${s._id}" value="${esc(s.parentName || '')}" placeholder="Parent Name" class="p-2 border rounded-lg" />
+          <input type="text" id="stu-gphone-${s._id}" value="${esc(s.guardianPhone || '')}" placeholder="Parent Mobile" class="p-2 border rounded-lg" />
+          <input type="text" id="stu-aadhaar-${s._id}" value="${esc(s.aadhaarOrIdNo || '')}" placeholder="Aadhaar No." class="p-2 border rounded-lg" />
+          <input type="text" id="stu-fac-${s._id}" value="${esc(s.assignedFacility || '')}" placeholder="Facility" class="p-2 border rounded-lg" />
+          <input type="text" id="stu-room-${s._id}" value="${esc(s.roomOrSeatNo || '')}" placeholder="Room / Seat No." class="p-2 border rounded-lg" />
+          <input type="text" id="stu-mess-${s._id}" value="${esc(s.messPlan || '')}" placeholder="Mess Plan" class="p-2 border rounded-lg" />
+          <div><label class="text-[10px] font-bold">Monthly ₹</label><input type="number" id="stu-fee-${s._id}" value="${s.monthlyFee || 0}" class="w-full p-1.5 border rounded-lg" /></div>
+          <div><label class="text-[10px] font-bold">Bakaya ₹</label><input type="number" id="stu-due-${s._id}" value="${s.dueBalance || 0}" class="w-full p-1.5 border rounded-lg" /></div>
+          <div><label class="text-[10px] font-bold">Deposit ₹</label><input type="number" id="stu-dep-${s._id}" value="${s.securityDeposit || 0}" class="w-full p-1.5 border rounded-lg" /></div>
+          <div><label class="text-[10px] font-bold">Next Due Date</label><input type="date" id="stu-next-${s._id}" value="${esc(s.nextDueDate || '')}" class="w-full p-1.5 border rounded-lg" /></div>
+        </div>
+        ${s.docUrl ? `<a href="${esc(s.docUrl)}" target="_blank" class="text-[11px] text-indigo-600 underline font-bold inline-block">📄 Aadhaar / ID Photo Dekhein ↗</a>` : ''}
+        <input type="text" id="stu-note-${s._id}" value="${esc(s.adminNote || '')}" placeholder="Admin Note" class="w-full p-2 border rounded-lg text-xs" />
+
+        <div class="flex flex-wrap justify-between items-center gap-2 pt-1 border-t">
+          <div class="flex gap-1.5">
+            <a href="${buildWhatsAppBillUrl(s.phone, stuMsg)}" target="_blank" class="bg-emerald-500 text-white text-[11px] px-2.5 py-1.5 rounded-lg font-bold"><i class="fa-brands fa-whatsapp mr-1"></i>Bill Student</a>
+            ${s.guardianPhone ? `<a href="${buildWhatsAppBillUrl(s.guardianPhone, parentMsg)}" target="_blank" class="bg-teal-600 text-white text-[11px] px-2.5 py-1.5 rounded-lg font-bold">Parent WA</a>` : ''}
+            <button onclick="deleteItem('/api/admin/students/${s._id}')" class="bg-red-100 text-red-600 text-xs px-2 py-1.5 rounded-lg font-bold"><i class="fa-solid fa-trash"></i></button>
+          </div>
+          <button onclick="saveStudentAdmin('${s._id}')" class="bg-indigo-600 text-white text-xs font-extrabold px-4 py-2 rounded-xl">Save</button>
         </div>
       </div>
-      <div class="grid grid-cols-2 gap-2 text-xs">
-        <input type="text" id="stu-valid-${s._id}" value="${esc(s.validTill || '')}" placeholder="Valid Till (e.g. 31 Jan 2027)" class="p-2 border rounded-lg" />
-        <input type="text" id="stu-note-${s._id}" value="${esc(s.adminNote || '')}" placeholder="Admin Note for ID Card" class="p-2 border rounded-lg" />
-      </div>
-      <div class="flex justify-between items-center pt-1">
-        <div class="flex gap-1.5">
-          <a href="tel:${esc(s.phone)}" class="bg-indigo-600 text-white text-xs px-2.5 py-1.5 rounded-lg font-bold"><i class="fa-solid fa-phone"></i></a>
-          <a href="https://wa.me/91${esc(s.phone)}" target="_blank" class="bg-emerald-500 text-white text-xs px-2.5 py-1.5 rounded-lg font-bold"><i class="fa-brands fa-whatsapp"></i></a>
-          <button onclick="deleteItem('/api/admin/students/${s._id}')" class="bg-red-100 text-red-600 text-xs px-2.5 py-1.5 rounded-lg font-bold"><i class="fa-solid fa-trash"></i></button>
-        </div>
-        <button onclick="saveStudentAdmin('${s._id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-4 py-2 rounded-xl shadow">Save & Verify ID</button>
-      </div>
-    </div>
-  `).join('');
+    `;
+  }).join('');
 }
 
 window.saveStudentAdmin = async function (id) {
   try {
+    const due = Number(document.getElementById(`stu-due-${id}`).value) || 0;
     await apiFetch(`/api/admin/students/${id}`, {
       method: 'PUT',
       body: JSON.stringify({
         isVerified: document.getElementById(`stu-ver-${id}`).checked,
+        parentName: document.getElementById(`stu-parent-${id}`).value.trim(),
+        guardianPhone: document.getElementById(`stu-gphone-${id}`).value.trim(),
+        aadhaarOrIdNo: document.getElementById(`stu-aadhaar-${id}`).value.trim(),
         assignedFacility: document.getElementById(`stu-fac-${id}`).value.trim(),
         roomOrSeatNo: document.getElementById(`stu-room-${id}`).value.trim(),
-        shiftOrPlan: document.getElementById(`stu-shift-${id}`).value.trim(),
         messPlan: document.getElementById(`stu-mess-${id}`).value.trim(),
         monthlyFee: Number(document.getElementById(`stu-fee-${id}`).value) || 0,
-        feeStatus: document.getElementById(`stu-feestatus-${id}`).value,
-        validTill: document.getElementById(`stu-valid-${id}`).value.trim(),
+        dueBalance: due,
+        feeStatus: due > 0 ? 'Due' : 'Paid',
+        securityDeposit: Number(document.getElementById(`stu-dep-${id}`).value) || 0,
+        nextDueDate: document.getElementById(`stu-next-${id}`).value,
+        validTill: document.getElementById(`stu-next-${id}`).value,
         adminNote: document.getElementById(`stu-note-${id}`).value.trim()
       })
     });
-    showToast('✅ Student Digital ID & Fee Updated!');
-    loadAllAdminData();
+    showToast('✅ Student Updated!'); loadAllAdminData();
   } catch (err) { showToast(err.message, true); }
 };
 
 // 3. SETTINGS
 function fillSettingsForm() {
   const s = adminData.settings || {};
-  const fields = ['upiId', 'defaultBookingAmount', 'paymentQrUrl', 'brandName', 'tagline', 'noticeBanner', 'logoUrl', 'heroTitle', 'heroSubtitle', 'ownerName', 'ownerRole', 'ownerExperience', 'ownerPhotoUrl', 'ownerBio', 'aboutVideoUrl', 'phone', 'whatsapp', 'email', 'supportHours', 'address', 'googleMapEmbedUrl'];
-  fields.forEach(f => { const el = document.getElementById(`set-${f}`); if (el) el.value = s[f] ?? ''; });
-
+  ['upiId', 'defaultBookingAmount', 'paymentQrUrl', 'brandName', 'tagline', 'noticeBanner', 'logoUrl', 'heroTitle', 'heroSubtitle', 'ownerName', 'ownerRole', 'ownerExperience', 'ownerPhotoUrl', 'ownerBio', 'aboutVideoUrl', 'phone', 'whatsapp', 'email', 'supportHours', 'address', 'googleMapEmbedUrl'].forEach(f => {
+    const el = document.getElementById(`set-${f}`); if (el) el.value = s[f] ?? '';
+  });
   const dm = s.dailyMenu || {};
   document.getElementById('set-menu-breakfast').value = dm.breakfast || '';
   document.getElementById('set-menu-lunch').value = dm.lunch || '';
   document.getElementById('set-menu-dinner').value = dm.dinner || '';
-
   const st = s.stats || {};
   document.getElementById('set-stat-students').value = st.studentsGuided || '1500+';
   document.getElementById('set-stat-facilities').value = st.facilitiesCount || '5+ Hubs';
   document.getElementById('set-stat-exp').value = st.yearsExperience || '5+ Years';
   document.getElementById('set-stat-support').value = st.supportLabel || '24x7 Help';
-
   const soc = s.socialLinks || {};
   ['instagram', 'facebook', 'youtube', 'telegram'].forEach(k => document.getElementById(`set-${k}`).value = soc[k] || '');
-
   const notif = s.notifications || {};
   document.getElementById('set-enableNotifications').checked = notif.enableNotifications !== false;
   document.getElementById('set-ntfyTopic').value = notif.ntfyTopic || '';
   document.getElementById('set-telegramBotToken').value = notif.telegramBotToken || '';
   document.getElementById('set-telegramChatId').value = notif.telegramChatId || '';
-
   if (s.logoUrl) { document.getElementById('preview-logo').src = s.logoUrl; document.getElementById('preview-logo').classList.remove('hidden'); }
   if (s.ownerPhotoUrl) { document.getElementById('preview-owner').src = s.ownerPhotoUrl; document.getElementById('preview-owner').classList.remove('hidden'); }
   if (s.paymentQrUrl) { document.getElementById('preview-qr').src = s.paymentQrUrl; document.getElementById('preview-qr').classList.remove('hidden'); }
@@ -406,53 +407,20 @@ document.getElementById('settings-form').addEventListener('submit', async (e) =>
     upiId: document.getElementById('set-upiId').value.trim(),
     defaultBookingAmount: Number(document.getElementById('set-defaultBookingAmount').value) || 500,
     paymentQrUrl: document.getElementById('set-paymentQrUrl').value.trim(),
-    dailyMenu: {
-      breakfast: document.getElementById('set-menu-breakfast').value.trim(),
-      lunch: document.getElementById('set-menu-lunch').value.trim(),
-      dinner: document.getElementById('set-menu-dinner').value.trim()
-    },
-    brandName: document.getElementById('set-brandName').value,
-    tagline: document.getElementById('set-tagline').value,
-    noticeBanner: document.getElementById('set-noticeBanner').value,
-    logoUrl: document.getElementById('set-logoUrl').value,
-    heroTitle: document.getElementById('set-heroTitle').value,
-    heroSubtitle: document.getElementById('set-heroSubtitle').value,
-    aboutVideoUrl: document.getElementById('set-aboutVideoUrl').value,
-    stats: {
-      studentsGuided: document.getElementById('set-stat-students').value,
-      facilitiesCount: document.getElementById('set-stat-facilities').value,
-      yearsExperience: document.getElementById('set-stat-exp').value,
-      supportLabel: document.getElementById('set-stat-support').value
-    },
-    ownerName: document.getElementById('set-ownerName').value,
-    ownerRole: document.getElementById('set-ownerRole').value,
-    ownerExperience: document.getElementById('set-ownerExperience').value,
-    ownerPhotoUrl: document.getElementById('set-ownerPhotoUrl').value,
-    ownerBio: document.getElementById('set-ownerBio').value,
-    phone: document.getElementById('set-phone').value,
-    whatsapp: document.getElementById('set-whatsapp').value,
-    email: document.getElementById('set-email').value,
-    supportHours: document.getElementById('set-supportHours').value,
-    address: document.getElementById('set-address').value,
-    googleMapEmbedUrl: document.getElementById('set-googleMapEmbedUrl').value,
-    socialLinks: {
-      instagram: document.getElementById('set-instagram').value,
-      facebook: document.getElementById('set-facebook').value,
-      youtube: document.getElementById('set-youtube').value,
-      telegram: document.getElementById('set-telegram').value
-    },
-    notifications: {
-      enableNotifications: document.getElementById('set-enableNotifications').checked,
-      ntfyTopic: document.getElementById('set-ntfyTopic').value.trim(),
-      telegramBotToken: document.getElementById('set-telegramBotToken').value.trim(),
-      telegramChatId: document.getElementById('set-telegramChatId').value.trim()
-    }
+    dailyMenu: { breakfast: document.getElementById('set-menu-breakfast').value.trim(), lunch: document.getElementById('set-menu-lunch').value.trim(), dinner: document.getElementById('set-menu-dinner').value.trim() },
+    brandName: document.getElementById('set-brandName').value, tagline: document.getElementById('set-tagline').value, noticeBanner: document.getElementById('set-noticeBanner').value,
+    logoUrl: document.getElementById('set-logoUrl').value, heroTitle: document.getElementById('set-heroTitle').value, heroSubtitle: document.getElementById('set-heroSubtitle').value, aboutVideoUrl: document.getElementById('set-aboutVideoUrl').value,
+    stats: { studentsGuided: document.getElementById('set-stat-students').value, facilitiesCount: document.getElementById('set-stat-facilities').value, yearsExperience: document.getElementById('set-stat-exp').value, supportLabel: document.getElementById('set-stat-support').value },
+    ownerName: document.getElementById('set-ownerName').value, ownerRole: document.getElementById('set-ownerRole').value, ownerExperience: document.getElementById('set-ownerExperience').value, ownerPhotoUrl: document.getElementById('set-ownerPhotoUrl').value, ownerBio: document.getElementById('set-ownerBio').value,
+    phone: document.getElementById('set-phone').value, whatsapp: document.getElementById('set-whatsapp').value, email: document.getElementById('set-email').value, supportHours: document.getElementById('set-supportHours').value, address: document.getElementById('set-address').value, googleMapEmbedUrl: document.getElementById('set-googleMapEmbedUrl').value,
+    socialLinks: { instagram: document.getElementById('set-instagram').value, facebook: document.getElementById('set-facebook').value, youtube: document.getElementById('set-youtube').value, telegram: document.getElementById('set-telegram').value },
+    notifications: { enableNotifications: document.getElementById('set-enableNotifications').checked, ntfyTopic: document.getElementById('set-ntfyTopic').value.trim(), telegramBotToken: document.getElementById('set-telegramBotToken').value.trim(), telegramChatId: document.getElementById('set-telegramChatId').value.trim() }
   };
   try { await apiFetch('/api/admin/settings', { method: 'PUT', body: JSON.stringify(payload) }); showToast('✅ Settings saved!'); loadAllAdminData(); }
   catch (err) { showToast(err.message, true); }
 });
 
-// 4. SERVICES
+// 4. SERVICES, OFFERS, COACHING, POSTS, GALLERY, REVIEWS, FAQS, SECURITY
 function renderServicesAdmin() {
   document.getElementById('services-admin-list').innerHTML = adminData.services.map(s => `
     <div class="bg-white p-4 rounded-2xl border flex gap-3 items-start">
@@ -465,59 +433,37 @@ function renderServicesAdmin() {
     </div>
   `).join('');
 }
-window.editService = function (id) {
+window.editService = (id) => {
   const s = adminData.services.find(x => x._id === id); if (!s) return;
-  document.getElementById('svc-id').value = s._id;
-  document.getElementById('svc-name').value = s.name;
-  document.getElementById('svc-slug').value = s.slug || '';
-  document.getElementById('svc-badge').value = s.badge || '';
-  document.getElementById('svc-category').value = s.category;
-  document.getElementById('svc-totalSeats').value = s.totalSeats ?? 40;
-  document.getElementById('svc-availableSeats').value = s.availableSeats ?? 10;
-  document.getElementById('svc-bookingAmount').value = s.bookingAmount ?? 500;
-  document.getElementById('svc-order').value = s.order || 0;
-  document.getElementById('svc-priceText').value = s.priceText || '';
-  document.getElementById('svc-timings').value = s.timings || '';
-  document.getElementById('svc-address').value = s.address || '';
-  document.getElementById('svc-offerText').value = s.offerText || '';
-  document.getElementById('svc-shortDesc').value = s.shortDesc || '';
-  document.getElementById('svc-fullDesc').value = s.fullDesc || '';
-  document.getElementById('svc-features').value = (s.features || []).join(', ');
-  document.getElementById('svc-imageUrl').value = s.imageUrl || '';
-  document.getElementById('svc-videoUrl').value = s.videoUrl || '';
-  document.getElementById('svc-galleryImages').value = (s.galleryImages || []).join('\n');
-  document.getElementById('svc-isActive').checked = s.isActive;
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  document.getElementById('svc-id').value = s._id; document.getElementById('svc-name').value = s.name; document.getElementById('svc-slug').value = s.slug || ''; document.getElementById('svc-badge').value = s.badge || ''; document.getElementById('svc-category').value = s.category;
+  document.getElementById('svc-totalSeats').value = s.totalSeats ?? 40; document.getElementById('svc-availableSeats').value = s.availableSeats ?? 10; document.getElementById('svc-bookingAmount').value = s.bookingAmount ?? 500; document.getElementById('svc-order').value = s.order || 0;
+  document.getElementById('svc-priceText').value = s.priceText || ''; document.getElementById('svc-timings').value = s.timings || ''; document.getElementById('svc-address').value = s.address || ''; document.getElementById('svc-offerText').value = s.offerText || '';
+  document.getElementById('svc-shortDesc').value = s.shortDesc || ''; document.getElementById('svc-fullDesc').value = s.fullDesc || ''; document.getElementById('svc-features').value = (s.features || []).join(', ');
+  document.getElementById('svc-imageUrl').value = s.imageUrl || ''; document.getElementById('svc-videoUrl').value = s.videoUrl || ''; document.getElementById('svc-galleryImages').value = (s.galleryImages || []).join('\n');
+  document.getElementById('svc-isActive').checked = s.isActive; window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 window.resetServiceForm = () => { document.getElementById('service-form').reset(); document.getElementById('svc-id').value = ''; };
 document.getElementById('service-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const id = document.getElementById('svc-id').value;
-  const payload = {
-    name: document.getElementById('svc-name').value, slug: document.getElementById('svc-slug').value.trim(), badge: document.getElementById('svc-badge').value.trim(), category: document.getElementById('svc-category').value,
-    totalSeats: Number(document.getElementById('svc-totalSeats').value) || 0, availableSeats: Number(document.getElementById('svc-availableSeats').value) || 0, bookingAmount: Number(document.getElementById('svc-bookingAmount').value) || 500, order: Number(document.getElementById('svc-order').value) || 0,
-    priceText: document.getElementById('svc-priceText').value, timings: document.getElementById('svc-timings').value, address: document.getElementById('svc-address').value, offerText: document.getElementById('svc-offerText').value,
-    shortDesc: document.getElementById('svc-shortDesc').value, fullDesc: document.getElementById('svc-fullDesc').value, features: document.getElementById('svc-features').value.split(',').map(f => f.trim()).filter(Boolean),
-    imageUrl: document.getElementById('svc-imageUrl').value, videoUrl: document.getElementById('svc-videoUrl').value, galleryImages: document.getElementById('svc-galleryImages').value.split(/[\n,]+/).map(u => u.trim()).filter(Boolean), isActive: document.getElementById('svc-isActive').checked
-  };
-  try { await apiFetch(id ? `/api/admin/services/${id}` : '/api/admin/services', { method: id ? 'PUT' : 'POST', body: JSON.stringify(payload) }); showToast('✅ Saved!'); resetServiceForm(); loadAllAdminData(); }
-  catch (err) { showToast(err.message, true); }
+  e.preventDefault(); const id = document.getElementById('svc-id').value;
+  try {
+    await apiFetch(id ? `/api/admin/services/${id}` : '/api/admin/services', {
+      method: id ? 'PUT' : 'POST',
+      body: JSON.stringify({
+        name: document.getElementById('svc-name').value, slug: document.getElementById('svc-slug').value.trim(), badge: document.getElementById('svc-badge').value.trim(), category: document.getElementById('svc-category').value,
+        totalSeats: Number(document.getElementById('svc-totalSeats').value) || 0, availableSeats: Number(document.getElementById('svc-availableSeats').value) || 0, bookingAmount: Number(document.getElementById('svc-bookingAmount').value) || 500, order: Number(document.getElementById('svc-order').value) || 0,
+        priceText: document.getElementById('svc-priceText').value, timings: document.getElementById('svc-timings').value, address: document.getElementById('svc-address').value, offerText: document.getElementById('svc-offerText').value,
+        shortDesc: document.getElementById('svc-shortDesc').value, fullDesc: document.getElementById('svc-fullDesc').value, features: document.getElementById('svc-features').value.split(',').map(f => f.trim()).filter(Boolean),
+        imageUrl: document.getElementById('svc-imageUrl').value, videoUrl: document.getElementById('svc-videoUrl').value, galleryImages: document.getElementById('svc-galleryImages').value.split(/[\n,]+/).map(u => u.trim()).filter(Boolean), isActive: document.getElementById('svc-isActive').checked
+      })
+    });
+    showToast('✅ Service saved!'); resetServiceForm(); loadAllAdminData();
+  } catch (err) { showToast(err.message, true); }
 });
 
-// 5. OFFERS
 function renderOffersAdmin() {
-  document.getElementById('offers-admin-list').innerHTML = adminData.offers.map(o => `
-    <div class="bg-white p-4 rounded-2xl border space-y-1">
-      <div class="flex justify-between"><h4 class="font-bold">${esc(o.title)}</h4><span class="text-xs font-bold text-emerald-700">₹${o.offerPrice} • ${o.seatsLeft} Left</span></div>
-      <p class="text-xs text-slate-500">${esc(o.subtitle)}</p>
-      <div class="pt-2 flex gap-2"><button onclick="editOffer('${o._id}')" class="text-xs bg-indigo-50 text-indigo-700 px-3 py-1 rounded-lg font-bold">Edit</button><button onclick="deleteItem('/api/admin/offers/${o._id}')" class="text-xs bg-red-50 text-red-600 px-3 py-1 rounded-lg font-bold">Delete</button></div>
-    </div>
-  `).join('');
+  document.getElementById('offers-admin-list').innerHTML = adminData.offers.map(o => `<div class="bg-white p-4 rounded-2xl border space-y-1"><div class="flex justify-between"><h4 class="font-bold">${esc(o.title)}</h4><span class="text-xs font-bold text-emerald-700">₹${o.offerPrice} • ${o.seatsLeft} Left</span></div><p class="text-xs text-slate-500">${esc(o.subtitle)}</p><div class="pt-2 flex gap-2"><button onclick="editOffer('${o._id}')" class="text-xs bg-indigo-50 text-indigo-700 px-3 py-1 rounded-lg font-bold">Edit</button><button onclick="deleteItem('/api/admin/offers/${o._id}')" class="text-xs bg-red-50 text-red-600 px-3 py-1 rounded-lg font-bold">Delete</button></div></div>`).join('');
 }
-window.editOffer = function (id) {
-  const o = adminData.offers.find(x => x._id === id); if (!o) return;
-  document.getElementById('offer-id').value = o._id; document.getElementById('offer-title').value = o.title; document.getElementById('offer-badge').value = o.badge || ''; document.getElementById('offer-serviceName').value = o.serviceName || ''; document.getElementById('offer-subtitle').value = o.subtitle || ''; document.getElementById('offer-originalPrice').value = o.originalPrice || ''; document.getElementById('offer-price').value = o.offerPrice || 500; document.getElementById('offer-seatsLeft').value = o.seatsLeft || 10; document.getElementById('offer-validTill').value = o.validTill || ''; document.getElementById('offer-imageUrl').value = o.imageUrl || ''; document.getElementById('offer-isActive').checked = o.isActive; window.scrollTo({ top: 0, behavior: 'smooth' });
-};
+window.editOffer = (id) => { const o = adminData.offers.find(x => x._id === id); if (!o) return; document.getElementById('offer-id').value = o._id; document.getElementById('offer-title').value = o.title; document.getElementById('offer-badge').value = o.badge || ''; document.getElementById('offer-serviceName').value = o.serviceName || ''; document.getElementById('offer-subtitle').value = o.subtitle || ''; document.getElementById('offer-originalPrice').value = o.originalPrice || ''; document.getElementById('offer-price').value = o.offerPrice || 500; document.getElementById('offer-seatsLeft').value = o.seatsLeft || 10; document.getElementById('offer-validTill').value = o.validTill || ''; document.getElementById('offer-imageUrl').value = o.imageUrl || ''; document.getElementById('offer-isActive').checked = o.isActive; window.scrollTo({ top: 0, behavior: 'smooth' }); };
 window.resetOfferForm = () => { document.getElementById('offer-form').reset(); document.getElementById('offer-id').value = ''; };
 document.getElementById('offer-form').addEventListener('submit', async (e) => {
   e.preventDefault(); const id = document.getElementById('offer-id').value;
@@ -525,20 +471,10 @@ document.getElementById('offer-form').addEventListener('submit', async (e) => {
   catch (err) { showToast(err.message, true); }
 });
 
-// 6. COACHING
 function renderCoachingAdmin() {
-  document.getElementById('coaching-admin-list').innerHTML = adminData.coaching.map(c => `
-    <div class="bg-white p-4 rounded-2xl border space-y-1">
-      <div class="flex justify-between"><h4 class="font-bold">${esc(c.instituteName)}</h4><span class="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-bold">${esc(c.examType)}</span></div>
-      <p class="text-xs text-slate-500">${esc(c.area)} • ${esc(c.feeRange)}</p>
-      <div class="pt-2 flex gap-2"><button onclick="editCoaching('${c._id}')" class="text-xs bg-indigo-50 text-indigo-700 px-3 py-1 rounded-lg font-bold">Edit</button><button onclick="deleteItem('/api/admin/coaching/${c._id}')" class="text-xs bg-red-50 text-red-600 px-3 py-1 rounded-lg font-bold">Delete</button></div>
-    </div>
-  `).join('');
+  document.getElementById('coaching-admin-list').innerHTML = adminData.coaching.map(c => `<div class="bg-white p-4 rounded-2xl border space-y-1"><div class="flex justify-between"><h4 class="font-bold">${esc(c.instituteName)}</h4><span class="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-bold">${esc(c.examType)}</span></div><p class="text-xs text-slate-500">${esc(c.area)} • ${esc(c.feeRange)}</p><div class="pt-2 flex gap-2"><button onclick="editCoaching('${c._id}')" class="text-xs bg-indigo-50 text-indigo-700 px-3 py-1 rounded-lg font-bold">Edit</button><button onclick="deleteItem('/api/admin/coaching/${c._id}')" class="text-xs bg-red-50 text-red-600 px-3 py-1 rounded-lg font-bold">Delete</button></div></div>`).join('');
 }
-window.editCoaching = function (id) {
-  const c = adminData.coaching.find(x => x._id === id); if (!c) return;
-  document.getElementById('coach-id').value = c._id; document.getElementById('coach-name').value = c.instituteName; document.getElementById('coach-exam').value = c.examType; document.getElementById('coach-area').value = c.area; document.getElementById('coach-fee').value = c.feeRange || ''; document.getElementById('coach-batch').value = c.batchInfo || ''; document.getElementById('coach-bookingAmount').value = c.bookingAmount || 500; document.getElementById('coach-guide').value = c.admissionGuide || ''; document.getElementById('coach-offer').value = c.specialOffer || ''; document.getElementById('coach-imageUrl').value = c.imageUrl || ''; document.getElementById('coach-videoUrl').value = c.videoUrl || ''; document.getElementById('coach-isActive').checked = c.isActive; window.scrollTo({ top: 0, behavior: 'smooth' });
-};
+window.editCoaching = (id) => { const c = adminData.coaching.find(x => x._id === id); if (!c) return; document.getElementById('coach-id').value = c._id; document.getElementById('coach-name').value = c.instituteName; document.getElementById('coach-exam').value = c.examType; document.getElementById('coach-area').value = c.area; document.getElementById('coach-fee').value = c.feeRange || ''; document.getElementById('coach-batch').value = c.batchInfo || ''; document.getElementById('coach-bookingAmount').value = c.bookingAmount || 500; document.getElementById('coach-guide').value = c.admissionGuide || ''; document.getElementById('coach-offer').value = c.specialOffer || ''; document.getElementById('coach-imageUrl').value = c.imageUrl || ''; document.getElementById('coach-videoUrl').value = c.videoUrl || ''; document.getElementById('coach-isActive').checked = c.isActive; window.scrollTo({ top: 0, behavior: 'smooth' }); };
 window.resetCoachingForm = () => { document.getElementById('coaching-form').reset(); document.getElementById('coach-id').value = ''; };
 document.getElementById('coaching-form').addEventListener('submit', async (e) => {
   e.preventDefault(); const id = document.getElementById('coach-id').value;
@@ -546,20 +482,10 @@ document.getElementById('coaching-form').addEventListener('submit', async (e) =>
   catch (err) { showToast(err.message, true); }
 });
 
-// 7. POSTS
 function renderPostsAdmin() {
-  document.getElementById('posts-admin-list').innerHTML = adminData.posts.map(p => `
-    <div class="bg-white p-4 rounded-2xl border space-y-2">
-      <div class="flex justify-between"><h4 class="font-bold">${esc(p.title)}</h4><span class="text-[10px] bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full font-bold">${esc(p.mediaType)} • ${esc(p.tag)}</span></div>
-      <p class="text-xs text-slate-600 line-clamp-2">${esc(p.content)}</p>
-      <div class="flex justify-between items-center"><span class="text-xs text-rose-600 font-bold">❤️ ${p.likes || 0}</span><div class="flex gap-2"><button onclick="editPost('${p._id}')" class="text-xs bg-indigo-50 text-indigo-700 px-3 py-1 rounded-lg font-bold">Edit</button><button onclick="deleteItem('/api/admin/posts/${p._id}')" class="text-xs bg-red-50 text-red-600 px-3 py-1 rounded-lg font-bold">Delete</button></div></div>
-    </div>
-  `).join('');
+  document.getElementById('posts-admin-list').innerHTML = adminData.posts.map(p => `<div class="bg-white p-4 rounded-2xl border space-y-2"><div class="flex justify-between"><h4 class="font-bold">${esc(p.title)}</h4><span class="text-[10px] bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full font-bold">${esc(p.mediaType)} • ${esc(p.tag)}</span></div><p class="text-xs text-slate-600 line-clamp-2">${esc(p.content)}</p><div class="flex justify-between items-center"><span class="text-xs text-rose-600 font-bold">❤️ ${p.likes || 0}</span><div class="flex gap-2"><button onclick="editPost('${p._id}')" class="text-xs bg-indigo-50 text-indigo-700 px-3 py-1 rounded-lg font-bold">Edit</button><button onclick="deleteItem('/api/admin/posts/${p._id}')" class="text-xs bg-red-50 text-red-600 px-3 py-1 rounded-lg font-bold">Delete</button></div></div></div>`).join('');
 }
-window.editPost = function (id) {
-  const p = adminData.posts.find(x => x._id === id); if (!p) return;
-  document.getElementById('post-id').value = p._id; document.getElementById('post-title').value = p.title; document.getElementById('post-tag').value = p.tag || 'Update'; document.getElementById('post-mediaType').value = p.mediaType || 'image'; document.getElementById('post-content').value = p.content; document.getElementById('post-mediaUrl').value = p.mediaUrl || ''; document.getElementById('post-isActive').checked = p.isActive; window.scrollTo({ top: 0, behavior: 'smooth' });
-};
+window.editPost = (id) => { const p = adminData.posts.find(x => x._id === id); if (!p) return; document.getElementById('post-id').value = p._id; document.getElementById('post-title').value = p.title; document.getElementById('post-tag').value = p.tag || 'Update'; document.getElementById('post-mediaType').value = p.mediaType || 'image'; document.getElementById('post-content').value = p.content; document.getElementById('post-mediaUrl').value = p.mediaUrl || ''; document.getElementById('post-isActive').checked = p.isActive; window.scrollTo({ top: 0, behavior: 'smooth' }); };
 window.resetPostForm = () => { document.getElementById('post-form').reset(); document.getElementById('post-id').value = ''; };
 document.getElementById('post-form').addEventListener('submit', async (e) => {
   e.preventDefault(); const id = document.getElementById('post-id').value;
@@ -567,7 +493,6 @@ document.getElementById('post-form').addEventListener('submit', async (e) => {
   catch (err) { showToast(err.message, true); }
 });
 
-// 8. GALLERY, 9. REVIEWS, 10. FAQS, 11. SECURITY
 function renderGalleryAdmin() {
   document.getElementById('gallery-admin-list').innerHTML = adminData.gallery.map(g => `<div class="bg-white rounded-xl border overflow-hidden shadow-sm"><img src="${esc(g.imageUrl)}" onerror="this.style.display='none'" class="w-full h-32 object-cover bg-slate-100" /><div class="p-2 flex justify-between items-center"><div class="min-w-0"><p class="text-xs font-bold truncate">${esc(g.title)}</p><p class="text-[10px] text-slate-500">${esc(g.category)}</p></div><button onclick="deleteItem('/api/admin/gallery/${g._id}')" class="text-red-600 text-xs px-2 py-1"><i class="fa-solid fa-trash"></i></button></div></div>`).join('');
 }
@@ -611,4 +536,6 @@ window.deleteItem = async (url) => {
   catch (err) { showToast(err.message, true); }
 };
 
-if (token) initDashboard();
+window.addEventListener('DOMContentLoaded', () => {
+  if (token) initDashboard();
+});
