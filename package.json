@@ -1,7 +1,7 @@
 {
   "name": "topper-kanpur",
-  "version": "1.0.0",
-  "description": "TOPPER - Kanpur Hostel, Library, Food & NEET/IIT Hub",
+  "version": "2.0.0",
+  "description": "TOPPER Kanpur - Complete Student Hub, Hostel, Library, Mess & NEET/IIT Admission Platform",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
@@ -15,6 +15,7 @@
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.5.0",
     "multer": "^1.4.5-lts.1",
-    "multer-storage-cloudinary": "^4.0.0"
+    "multer-storage-cloudinary": "^4.0.0",
+    "web-push": "^3.6.7"
   }
 }
