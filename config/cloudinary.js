@@ -10,12 +10,16 @@ cloudinary.config({
 
 const storage = new CloudinaryStorage({
   cloudinary: cloudinary,
-  params: {
+  params: async (req, file) => ({
     folder: 'topper-kanpur',
-    allowed_formats: ['jpg', 'jpeg', 'png', 'webp'],
-  },
+    resource_type: 'auto',
+    allowed_formats: ['jpg', 'jpeg', 'png', 'webp', 'mp4', 'mov', 'webm']
+  }),
 });
 
-const upload = multer({ storage });
+const upload = multer({
+  storage,
+  limits: { fileSize: 25 * 1024 * 1024 } // Max 25MB
+});
 
 module.exports = { cloudinary, upload };
