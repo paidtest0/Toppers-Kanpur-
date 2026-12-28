@@ -6,6 +6,8 @@ const CoachingGuide = require('../models/CoachingGuide');
 const FAQ = require('../models/FAQ');
 const Review = require('../models/Review');
 const Post = require('../models/Post');
+const Offer = require('../models/Offer');
+const Inquiry = require('../models/Inquiry');
 
 const makeSlug = (str = '') => str.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -19,8 +21,7 @@ async function seedInitialData() {
       await AdminUser.create({ email, password: hashedPassword, name: 'Topper Owner' });
     }
 
-    const settingsExists = await SiteSettings.findOne();
-    if (!settingsExists) {
+    if (!(await SiteSettings.findOne())) {
       await SiteSettings.create({});
     }
 
@@ -43,6 +44,10 @@ async function seedInitialData() {
             'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=800&q=80',
             'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=800&q=80'
           ],
+          totalSeats: 60,
+          availableSeats: 11,
+          bookingAmount: 500,
+          offerText: 'First Month ₹500 OFF on Online Seat Booking!',
           order: 1
         },
         {
@@ -57,6 +62,10 @@ async function seedInitialData() {
           address: 'Kakadeo, Kanpur',
           features: ['24x7 Lady Warden', 'Biometric & CCTV', 'Healthy Veg Mess', 'Attached Washroom', 'Calm Study Zone'],
           imageUrl: 'https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=800&q=80',
+          totalSeats: 50,
+          availableSeats: 8,
+          bookingAmount: 500,
+          offerText: 'Free Library Trial with Girls Hostel Seat!',
           order: 2
         },
         {
@@ -71,6 +80,10 @@ async function seedInitialData() {
           address: 'Kakadeo, Kanpur',
           features: ['Full AC Hall', 'Personal Desk & Light', 'Fast Wi-Fi', 'Locker Facility', 'Daily Newspapers'],
           imageUrl: 'https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=800&q=80',
+          totalSeats: 100,
+          availableSeats: 15,
+          bookingAmount: 300,
+          offerText: '3 Months Plan par 15 Days Extra Free!',
           order: 3
         },
         {
@@ -85,6 +98,9 @@ async function seedInitialData() {
           address: 'Kakadeo, Kanpur',
           features: ['100% Hygienic Kitchen', 'Student Special Combos', 'Dine-in & Takeaway', 'Fast Service'],
           imageUrl: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=800&q=80',
+          totalSeats: 40,
+          availableSeats: 20,
+          bookingAmount: 100,
           order: 4
         },
         {
@@ -99,16 +115,45 @@ async function seedInitialData() {
           address: 'Kakadeo, Kanpur',
           features: ['Pure Veg Khana', 'Monthly Mess & Tiffin', 'Daily Menu', 'Sunday Special Feast'],
           imageUrl: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=800&q=80',
+          totalSeats: 80,
+          availableSeats: 25,
+          bookingAmount: 500,
           order: 5
         }
       ]);
     } else {
-      // Purani services me slug add karna agar missing ho
       const existing = await Service.find({ $or: [{ slug: '' }, { slug: { $exists: false } }] });
       for (const s of existing) {
         s.slug = makeSlug(s.name).replace(/^topper-/, '');
         await s.save();
       }
+    }
+
+    if ((await Offer.countDocuments()) === 0) {
+      await Offer.insertMany([
+        {
+          title: 'NEET/IIT Coaching + Hostel Combo Offer',
+          subtitle: 'Coaching Admission Guidance + Topper Boys/Girls Hostel + Free 1 Month Library Access',
+          badge: '🔥 Hot Offer',
+          serviceName: 'Topper Hostel + Coaching Combo',
+          originalPrice: '₹1,500 Booking',
+          offerPrice: 500,
+          seatsLeft: 10,
+          validTill: 'Limited Seats Only',
+          imageUrl: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=800&q=80'
+        },
+        {
+          title: 'Topper AC Library 3-Month Study Pass',
+          subtitle: 'Full Day AC Cabin + Personal Locker + High-Speed Wi-Fi',
+          badge: '25% OFF',
+          serviceName: 'Topper Library',
+          originalPrice: '₹2,400',
+          offerPrice: 1800,
+          seatsLeft: 12,
+          validTill: 'This Month Only',
+          imageUrl: 'https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=800&q=80'
+        }
+      ]);
     }
 
     if ((await CoachingGuide.countDocuments()) === 0) {
@@ -138,29 +183,37 @@ async function seedInitialData() {
 
     if ((await FAQ.countDocuments()) === 0) {
       await FAQ.insertMany([
-        { question: 'Topper Hostel me admission ke liye kya documents chahiye?', answer: 'Student ka Aadhaar Card, 2 passport size photo, aur coaching admission slip/ID card.', order: 1 },
+        { question: 'Seat book karne ke baad confirmation kaise milega?', answer: 'Seat book karne par aapko ek Token ID (e.g. TOP-1042) milega. Aap Track & Live Chat page par apna status aur approval dekh sakte hain.', order: 1 },
         { question: 'Kya Kanpur NEET/IIT coaching admission me fee discount milta hai?', answer: 'Ji haan! TOPPER Admission Guide ke through jaane par scholarship guidance aur maximum possible discount milta hai.', order: 2 },
-        { question: 'Kya Topper Bhojnalaya me monthly mess aur single thali dono milte hain?', answer: 'Ji haan, daily thali aur monthly tiffin/mess plans dono available hain.', order: 3 }
+        { question: 'Topper Hostel me admission ke liye kya documents chahiye?', answer: 'Student ka Aadhaar Card, 2 passport size photo, aur coaching admission slip/ID card.', order: 3 }
       ]);
     }
 
     if ((await Review.countDocuments()) === 0) {
       await Review.insertMany([
-        { studentName: 'Aman Tiwari', tag: 'NEET Aspirant • Topper Boys Hostel', rating: 5, comment: 'Kakadeo me sabse clean hostel aur shant library yahi mili. Khana bhi bilkul ghar jaisa hai!' },
-        { studentName: 'Priya Singh', tag: 'IIT-JEE Student • Topper Girls Hostel', rating: 5, comment: 'Girls hostel bahut safe hai aur coaching admission me bhi sir ne bahut accha discount dilwaya.' }
+        { studentName: 'Aman Tiwari', tag: 'NEET Aspirant • Topper Boys Hostel', rating: 5, comment: 'Kakadeo me sabse clean hostel aur shant library yahi mili. Online seat book ki aur turant approval mil gaya!' },
+        { studentName: 'Priya Singh', tag: 'IIT-JEE Student • Topper Girls Hostel', rating: 5, comment: 'Girls hostel bahut safe hai aur live chat se sab kuch easily clear ho jata hai.' }
       ]);
     }
 
     if ((await Post.countDocuments()) === 0) {
       await Post.insertMany([
         {
-          title: 'NEET & IIT 2026-27 New Batches + Hostel Booking Open!',
-          content: 'Kakadeo Kanpur aane wale sabhi students ke liye Topper Boys/Girls Hostel aur AC Library me naye seats open ho chuke hain. Coaching admission guidance ke liye call karein!',
+          title: 'NEET & IIT 2026-27 New Batches + Hostel Seat Booking Open!',
+          content: 'Kakadeo Kanpur aane wale sabhi students ke liye Topper Boys/Girls Hostel aur AC Library me seats open hain. Abhi apni seat QR se book karein aur Token paayein!',
           tag: 'Admission Update',
           mediaUrl: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=800&q=80',
-          likes: 24
+          mediaType: 'image',
+          likes: 28
         }
       ]);
+    }
+
+    // Purani inquiries ko bhi token de dein agar missing ho
+    const oldInquiries = await Inquiry.find({ $or: [{ token: null }, { token: { $exists: false } }] });
+    for (const inq of oldInquiries) {
+      inq.token = 'TOP-' + Math.floor(1000 + Math.random() * 9000);
+      await inq.save();
     }
   } catch (err) {
     console.error('Seed Error:', err.message);
