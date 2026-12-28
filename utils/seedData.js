@@ -4,143 +4,163 @@ const SiteSettings = require('../models/SiteSettings');
 const Service = require('../models/Service');
 const CoachingGuide = require('../models/CoachingGuide');
 const FAQ = require('../models/FAQ');
+const Review = require('../models/Review');
+const Post = require('../models/Post');
+
+const makeSlug = (str = '') => str.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 async function seedInitialData() {
   try {
-    // 1. Default Admin
     const adminExists = await AdminUser.findOne();
     if (!adminExists) {
       const email = process.env.ADMIN_EMAIL || 'admin@topperkanpur.com';
       const password = process.env.ADMIN_PASSWORD || 'Topper@12345';
       const hashedPassword = await bcrypt.hash(password, 10);
       await AdminUser.create({ email, password: hashedPassword, name: 'Topper Owner' });
-      console.log('✅ Default Admin Created:', email);
     }
 
-    // 2. Default Site Settings
     const settingsExists = await SiteSettings.findOne();
     if (!settingsExists) {
       await SiteSettings.create({});
-      console.log('✅ Default Site Settings Created');
     }
 
-    // 3. Default TOPPER Services
     const serviceCount = await Service.countDocuments();
     if (serviceCount === 0) {
       await Service.insertMany([
         {
           name: 'Topper Boys Hostel',
+          slug: 'boys-hostel',
+          badge: 'Best Rated',
           category: 'Hostel',
           shortDesc: 'Kanpur me boys ke liye safe, clean aur study-friendly hostel.',
           fullDesc: 'Coaching ke bilkul paas AC aur Non-AC rooms, high-speed Wi-Fi, 24x7 power backup, RO water aur CCTV security ke saath.',
           priceText: '₹6,000 / month se shuru',
-          timings: '24x7 Open (Entry Rules Applicable)',
+          timings: '24x7 Open',
           address: 'Kakadeo, Kanpur',
           features: ['AC & Non-AC Rooms', 'High-Speed Wi-Fi', '3 Times Fresh Food', '24x7 CCTV & Warden', 'Power Backup & RO Water'],
           imageUrl: 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=800&q=80',
+          galleryImages: [
+            'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=800&q=80',
+            'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=800&q=80'
+          ],
           order: 1
         },
         {
           name: 'Topper Girls Hostel',
+          slug: 'girls-hostel',
+          badge: '100% Safe',
           category: 'Hostel',
           shortDesc: 'Girls students ke liye 100% safe, secure aur comfortable hostel.',
           fullDesc: 'Lady warden, biometric/CCTV security, ghar jaisa shudh shakahari khana aur coaching se walking distance par.',
           priceText: '₹6,500 / month se shuru',
-          timings: '24x7 Lady Warden Available',
+          timings: '24x7 Lady Warden',
           address: 'Kakadeo, Kanpur',
-          features: ['24x7 Lady Warden', 'Biometric & CCTV Security', 'Healthy Veg Mess', 'Attached Washroom Option', 'Calm Study Environment'],
+          features: ['24x7 Lady Warden', 'Biometric & CCTV', 'Healthy Veg Mess', 'Attached Washroom', 'Calm Study Zone'],
           imageUrl: 'https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=800&q=80',
           order: 2
         },
         {
           name: 'Topper Library',
+          slug: 'library',
+          badge: 'Silent AC Hall',
           category: 'Library',
           shortDesc: 'Shant mahol me padhai ke liye AC Digital & Self-Study Library.',
           fullDesc: 'NEET aur IIT aspirants ke liye separate comfortable cabins, charging sockets, high-speed Wi-Fi aur silent zone.',
           priceText: '₹700 / shift se shuru',
-          timings: '6:00 AM - 11:00 PM (Full Day & Night Slots)',
+          timings: '6:00 AM - 11:00 PM',
           address: 'Kakadeo, Kanpur',
-          features: ['Full AC Hall', 'Personal Desk & Light', 'Fast Wi-Fi', 'Locker Facility', 'Daily Newspapers & Magazines'],
+          features: ['Full AC Hall', 'Personal Desk & Light', 'Fast Wi-Fi', 'Locker Facility', 'Daily Newspapers'],
           imageUrl: 'https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=800&q=80',
           order: 3
         },
         {
           name: 'Topper Restaurant',
+          slug: 'restaurant',
+          badge: 'Student Budget',
           category: 'Food',
           shortDesc: 'Students & family ke liye tasty, hygienic aur pocket-friendly restaurant.',
           fullDesc: 'North Indian, South Indian, Chinese, shakes aur snacks — bilkul saaf-suthra kitchen aur student budget rates.',
           priceText: 'Combos ₹80 se shuru',
           timings: '9:00 AM - 11:00 PM',
           address: 'Kakadeo, Kanpur',
-          features: ['100% Hygienic Kitchen', 'Student Special Combos', 'Dine-in & Takeaway', 'Fast Service', 'Birthday/Celebration Space'],
+          features: ['100% Hygienic Kitchen', 'Student Special Combos', 'Dine-in & Takeaway', 'Fast Service'],
           imageUrl: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=800&q=80',
           order: 4
         },
         {
           name: 'Topper Bhojnalaya',
+          slug: 'bhojnalaya',
+          badge: 'Ghar Jaisa Khana',
           category: 'Food',
           shortDesc: 'Bilkul ghar jaisa shudh shakahari khana aur monthly tiffin mess.',
           fullDesc: 'Kam tel-masala wala swadisht aur paushtik bhojan. Daily thali aur monthly mess plans dono available hain.',
           priceText: '₹2,500 / month se shuru',
           timings: 'Breakfast, Lunch & Dinner',
           address: 'Kakadeo, Kanpur',
-          features: ['Pure Veg Ghar Jaisa Khana', 'Monthly Mess & Tiffin', 'Daily Changing Menu', 'Sunday Special Feast', 'RO Water'],
+          features: ['Pure Veg Khana', 'Monthly Mess & Tiffin', 'Daily Menu', 'Sunday Special Feast'],
           imageUrl: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=800&q=80',
           order: 5
         }
       ]);
-      console.log('✅ Default TOPPER Services Created');
+    } else {
+      // Purani services me slug add karna agar missing ho
+      const existing = await Service.find({ $or: [{ slug: '' }, { slug: { $exists: false } }] });
+      for (const s of existing) {
+        s.slug = makeSlug(s.name).replace(/^topper-/, '');
+        await s.save();
+      }
     }
 
-    // 4. Default Kanpur NEET/IIT Coaching Guide
-    const coachingCount = await CoachingGuide.countDocuments();
-    if (coachingCount === 0) {
+    if ((await CoachingGuide.countDocuments()) === 0) {
       await CoachingGuide.insertMany([
         {
           instituteName: 'Kanpur Top NEET Coaching Guidance',
           examType: 'NEET',
           area: 'Kakadeo, Kanpur',
-          feeRange: '₹45,000 - ₹1,25,000 (Scholarship Available)',
+          feeRange: '₹45,000 - ₹1,25,000',
           batchInfo: 'Dropper, 11th, 12th & Target Batches',
-          admissionGuide: 'Hum aapko aapke budget aur level ke hisab se Kanpur ki best NEET coaching select karne, fee discount aur hostel combo dilwane me poori help karte hain.',
-          specialOffer: 'Direct TOPPER Guide ke through admission par Free Counseling + Hostel Discount!',
+          admissionGuide: 'Kanpur ki best NEET coaching select karne, fee discount aur hostel combo dilwane me complete help.',
+          specialOffer: 'Direct TOPPER Guide ke through Free Counseling + Hostel Discount!',
           imageUrl: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=800&q=80'
         },
         {
           instituteName: 'Kanpur Top IIT-JEE Coaching Guidance',
           examType: 'IIT-JEE',
           area: 'Kakadeo, Kanpur',
-          feeRange: '₹50,000 - ₹1,35,000 (Merit Discount)',
+          feeRange: '₹50,000 - ₹1,35,000',
           batchInfo: 'JEE Main + Advanced Regular & Ranker Batch',
-          admissionGuide: 'Faculty review, test series quality, aur coaching timing ke hisab se best IIT coaching me direct admission support.',
+          admissionGuide: 'Faculty review, test series quality aur best IIT coaching me direct admission support.',
           specialOffer: 'Topper Library + Hostel ke saath Special Combo Guidance!',
           imageUrl: 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&w=800&q=80'
         }
       ]);
-      console.log('✅ Default Coaching Guides Created');
     }
 
-    // 5. Default FAQs
-    const faqCount = await FAQ.countDocuments();
-    if (faqCount === 0) {
+    if ((await FAQ.countDocuments()) === 0) {
       await FAQ.insertMany([
+        { question: 'Topper Hostel me admission ke liye kya documents chahiye?', answer: 'Student ka Aadhaar Card, 2 passport size photo, aur coaching admission slip/ID card.', order: 1 },
+        { question: 'Kya Kanpur NEET/IIT coaching admission me fee discount milta hai?', answer: 'Ji haan! TOPPER Admission Guide ke through jaane par scholarship guidance aur maximum possible discount milta hai.', order: 2 },
+        { question: 'Kya Topper Bhojnalaya me monthly mess aur single thali dono milte hain?', answer: 'Ji haan, daily thali aur monthly tiffin/mess plans dono available hain.', order: 3 }
+      ]);
+    }
+
+    if ((await Review.countDocuments()) === 0) {
+      await Review.insertMany([
+        { studentName: 'Aman Tiwari', tag: 'NEET Aspirant • Topper Boys Hostel', rating: 5, comment: 'Kakadeo me sabse clean hostel aur shant library yahi mili. Khana bhi bilkul ghar jaisa hai!' },
+        { studentName: 'Priya Singh', tag: 'IIT-JEE Student • Topper Girls Hostel', rating: 5, comment: 'Girls hostel bahut safe hai aur coaching admission me bhi sir ne bahut accha discount dilwaya.' }
+      ]);
+    }
+
+    if ((await Post.countDocuments()) === 0) {
+      await Post.insertMany([
         {
-          question: 'Topper Boys & Girls Hostel me admission ke liye kya documents chahiye?',
-          answer: 'Student ka Aadhaar Card, 2 passport size photo, aur coaching admission slip/ID card chahiye hota hai.',
-          order: 1
-        },
-        {
-          question: 'Kya Kanpur NEET/IIT coaching admission me fee discount milta hai?',
-          answer: 'Ji haan! TOPPER Admission Guide ke through jaane par aapko right coaching selection, scholarship test guidance aur maximum possible fee discount dilwaya jata hai.',
-          order: 2
-        },
-        {
-          question: 'Kya Topper Bhojnalaya me sirf tiffin ya monthly mess facility milti hai?',
-          answer: 'Ji haan, aap single thali bhi kha sakte hain aur hostel ke alawa bahar rehne wale students monthly mess ya tiffin plan bhi le sakte hain.',
-          order: 3
+          title: 'NEET & IIT 2026-27 New Batches + Hostel Booking Open!',
+          content: 'Kakadeo Kanpur aane wale sabhi students ke liye Topper Boys/Girls Hostel aur AC Library me naye seats open ho chuke hain. Coaching admission guidance ke liye call karein!',
+          tag: 'Admission Update',
+          mediaUrl: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=800&q=80',
+          likes: 24
         }
       ]);
-      console.log('✅ Default FAQs Created');
     }
   } catch (err) {
     console.error('Seed Error:', err.message);
