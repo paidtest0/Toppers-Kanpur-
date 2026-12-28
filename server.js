@@ -20,12 +20,10 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use('/api/public', require('./routes/publicRoutes'));
 app.use('/api/admin', require('./routes/adminRoutes'));
 
-// Proper /admin route (Website me kahi link nahi rahega)
 app.get(['/admin', '/admin/*'], (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'admin.html'));
 });
 
-// Har clean URL support karega (/boys-hostel, /library, /coaching, /gallery, etc.)
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
