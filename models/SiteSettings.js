@@ -2,14 +2,21 @@ const mongoose = require('mongoose');
 
 const siteSettingsSchema = new mongoose.Schema({
   brandName: { type: String, default: 'TOPPER' },
-  tagline: { type: String, default: "Kanpur's No.1 Student Hub – Hostel, Library, Food & NEET/IIT Admission Guide" },
+  tagline: { type: String, default: "Kanpur's No.1 Student Hub – Hostel, Library, Mess & NEET/IIT Admission Guide" },
   logoUrl: { type: String, default: '' },
   noticeBanner: { type: String, default: '🔥 Kanpur NEET & IIT-JEE 2026-27 Admission Guide + Boys/Girls Hostel & AC Library Seat Booking Open!' },
   heroTitle: { type: String, default: 'Welcome to TOPPER Kanpur' },
   heroSubtitle: { type: String, default: 'Boys & Girls Hostel, AC Library, Bhojnalaya, Restaurant aur Kakadeo Kanpur NEET/IIT Coaching Admission Guide – Sab Ek Jagah!' },
   aboutVideoUrl: { type: String, default: '' },
 
-  // UPI QR & Booking Payment Details
+  // Daily Mess / Bhojnalaya Live Menu
+  dailyMenu: {
+    breakfast: { type: String, default: 'Aloo Paratha, Dahi, Chai / Poha' },
+    lunch: { type: String, default: 'Dal Tadka, Paneer Sabzi, Jeera Rice, 4 Roti, Salad' },
+    dinner: { type: String, default: 'Mix Veg, Dal Fry, Tawa Roti, Sweet / Kheer (Sunday)' }
+  },
+
+  // UPI QR Payment
   upiId: { type: String, default: 'topperkanpur@upi' },
   paymentQrUrl: { type: String, default: '' },
   defaultBookingAmount: { type: Number, default: 500 },
@@ -46,7 +53,11 @@ const siteSettingsSchema = new mongoose.Schema({
     ntfyTopic: { type: String, default: '' },
     telegramBotToken: { type: String, default: '' },
     telegramChatId: { type: String, default: '' }
-  }
+  },
+
+  // Auto-generated Web Push Keys (Aapko kuch set nahi karna)
+  vapidPublicKey: { type: String, default: '' },
+  vapidPrivateKey: { type: String, default: '' }
 }, { timestamps: true });
 
 module.exports = mongoose.model('SiteSettings', siteSettingsSchema);
