@@ -1,35 +1,46 @@
 const SiteSettings = require('../models/SiteSettings');
 
 async function sendPhoneNotification({ title, message, phone = '' }) {
+  const result = { sent: false, channels: [], error: '' };
   try {
     const settings = await SiteSettings.findOne();
     const notif = settings?.notifications || {};
-    if (notif.enableNotifications === false) return;
+    if (notif.enableNotifications === false) {
+      result.error = 'Notifications Admin me OFF hain';
+      return result;
+    }
 
     const ntfyTopic = (notif.ntfyTopic || process.env.NTFY_TOPIC || '').trim();
     const tgToken = (notif.telegramBotToken || process.env.TELEGRAM_BOT_TOKEN || '').trim();
     const tgChatId = (notif.telegramChatId || process.env.TELEGRAM_CHAT_ID || '').trim();
 
-    // 1. Free ntfy.sh Phone Push Notification
+    if (!ntfyTopic && !(tgToken && tgChatId)) {
+      result.error = 'Pehle Settings me ntfy Topic ya Telegram Bot Token + Chat ID daalkar Save karein!';
+      return result;
+    }
+
     if (ntfyTopic) {
       const headers = {
         'Title': String(title || 'TOPPER Alert').replace(/[^\x20-\x7E]/g, ''),
         'Priority': 'high',
-        'Tags': 'bell,loudspeaker'
+        'Tags': 'bell'
       };
-      if (phone) {
-        headers['Click'] = `tel:${String(phone).replace(/\s+/g, '')}`;
-      }
-      await fetch(`https://ntfy.sh/${encodeURIComponent(ntfyTopic)}`, {
+      if (phone) headers['Click'] = `tel:${String(phone).replace(/\s+/g, '')}`;
+      const res = await fetch(`https://ntfy.sh/${encodeURIComponent(ntfyTopic)}`, {
         method: 'POST',
         headers,
         body: message
       });
+      if (res.ok) {
+        result.sent = true;
+        result.channels.push('ntfy');
+      } else {
+        result.error += `ntfy error (${res.status}) `;
+      }
     }
 
-    // 2. Free Telegram Bot Notification
     if (tgToken && tgChatId) {
-      await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
+      const res = await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -38,10 +49,18 @@ async function sendPhoneNotification({ title, message, phone = '' }) {
           parse_mode: 'Markdown'
         })
       });
+      const tgJson = await res.json();
+      if (res.ok && tgJson.ok) {
+        result.sent = true;
+        result.channels.push('Telegram');
+      } else {
+        result.error += `Telegram error: ${tgJson.description || res.status}`;
+      }
     }
   } catch (err) {
-    console.error('Notification Error:', err.message);
+    result.error = err.message;
   }
+  return result;
 }
 
 module.exports = { sendPhoneNotification };
