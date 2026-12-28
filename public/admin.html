@@ -13,16 +13,15 @@
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen">
 
-  <!-- Toast Notification -->
   <div id="toast" class="hidden fixed top-4 right-4 z-50 px-4 py-3 rounded-xl shadow-xl text-sm font-bold text-white max-w-xs"></div>
 
   <!-- LOGIN SCREEN -->
-  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-indigo-800 to-slate-900">
+  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-indigo-800 to-slate-950">
     <div class="bg-white rounded-3xl shadow-2xl p-6 sm:p-8 w-full max-w-md">
       <div class="text-center mb-6">
         <div class="w-14 h-14 bg-indigo-600 text-white rounded-2xl flex items-center justify-center text-2xl font-extrabold mx-auto shadow">T</div>
-        <h1 class="text-2xl font-extrabold text-slate-900 mt-3">TOPPER Admin Panel</h1>
-        <p class="text-xs text-slate-500 mt-1">A-to-Z Website Control Login</p>
+        <h1 class="text-2xl font-extrabold text-slate-900 mt-3">TOPPER Admin Control</h1>
+        <p class="text-xs text-slate-500 mt-1">Private A-to-Z Management Panel</p>
       </div>
       <form id="login-form" class="space-y-4">
         <div>
@@ -45,19 +44,18 @@
 
   <!-- DASHBOARD -->
   <div id="dashboard" class="hidden">
-    <!-- Top Bar -->
     <header class="sticky top-0 z-40 bg-indigo-700 text-white shadow-md">
       <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
         <div class="flex items-center gap-2.5">
           <span class="w-8 h-8 rounded-lg bg-white text-indigo-700 font-extrabold flex items-center justify-center">T</span>
           <div>
             <h1 class="font-extrabold text-base leading-none">TOPPER Admin</h1>
-            <p class="text-[10px] text-indigo-200">Full Control Panel</p>
+            <p class="text-[10px] text-indigo-200">Pro A-to-Z Control</p>
           </div>
         </div>
         <div class="flex items-center gap-2">
           <a href="/" target="_blank" class="bg-white/15 hover:bg-white/25 text-xs font-semibold px-3 py-1.5 rounded-lg">
-            <i class="fa-solid fa-eye mr-1"></i> Live Site
+            <i class="fa-solid fa-eye mr-1"></i> Site
           </a>
           <button onclick="logout()" class="bg-red-500 hover:bg-red-600 text-xs font-semibold px-3 py-1.5 rounded-lg">
             Logout
@@ -65,14 +63,17 @@
         </div>
       </div>
 
-      <!-- Horizontal Scrollable Mobile Tabs -->
       <div class="bg-indigo-800 border-t border-indigo-600/50">
         <div class="max-w-6xl mx-auto px-3 py-2 flex gap-2 overflow-x-auto no-scrollbar text-xs font-bold">
-          <button onclick="switchTab('inquiries')" data-tab="inquiries" class="tab-btn px-3.5 py-2 rounded-lg whitespace-nowrap bg-white text-indigo-800">📩 Inquiries</button>
-          <button onclick="switchTab('settings')" data-tab="settings" class="tab-btn px-3.5 py-2 rounded-lg whitespace-nowrap text-indigo-100 hover:bg-white/10">⚙️ Logo, Profile & Contact</button>
-          <button onclick="switchTab('services')" data-tab="services" class="tab-btn px-3.5 py-2 rounded-lg whitespace-nowrap text-indigo-100 hover:bg-white/10">🏠 Hostels, Library & Food</button>
-          <button onclick="switchTab('coaching')" data-tab="coaching" class="tab-btn px-3.5 py-2 rounded-lg whitespace-nowrap text-indigo-100 hover:bg-white/10">🎓 NEET/IIT Guide</button>
+          <button onclick="switchTab('inquiries')" data-tab="inquiries" class="tab-btn px-3.5 py-2 rounded-lg whitespace-nowrap bg-white text-indigo-800">
+            📩 Inquiries <span id="pending-badge" class="hidden ml-1 bg-rose-600 text-white text-[10px] px-1.5 py-0.5 rounded-full">0</span>
+          </button>
+          <button onclick="switchTab('settings')" data-tab="settings" class="tab-btn px-3.5 py-2 rounded-lg whitespace-nowrap text-indigo-100 hover:bg-white/10">⚙️ Settings & Phone Alert</button>
+          <button onclick="switchTab('services')" data-tab="services" class="tab-btn px-3.5 py-2 rounded-lg whitespace-nowrap text-indigo-100 hover:bg-white/10">🏠 Services</button>
+          <button onclick="switchTab('coaching')" data-tab="coaching" class="tab-btn px-3.5 py-2 rounded-lg whitespace-nowrap text-indigo-100 hover:bg-white/10">🎓 NEET/IIT</button>
+          <button onclick="switchTab('posts')" data-tab="posts" class="tab-btn px-3.5 py-2 rounded-lg whitespace-nowrap text-indigo-100 hover:bg-white/10">📢 Updates Feed</button>
           <button onclick="switchTab('gallery')" data-tab="gallery" class="tab-btn px-3.5 py-2 rounded-lg whitespace-nowrap text-indigo-100 hover:bg-white/10">📸 Gallery</button>
+          <button onclick="switchTab('reviews')" data-tab="reviews" class="tab-btn px-3.5 py-2 rounded-lg whitespace-nowrap text-indigo-100 hover:bg-white/10">⭐ Reviews</button>
           <button onclick="switchTab('faqs')" data-tab="faqs" class="tab-btn px-3.5 py-2 rounded-lg whitespace-nowrap text-indigo-100 hover:bg-white/10">❓ FAQ</button>
           <button onclick="switchTab('security')" data-tab="security" class="tab-btn px-3.5 py-2 rounded-lg whitespace-nowrap text-indigo-100 hover:bg-white/10">🔐 Security</button>
         </div>
@@ -81,121 +82,126 @@
 
     <main class="max-w-6xl mx-auto px-4 py-6">
 
-      <!-- TAB 1: INQUIRIES & SUPPORT -->
+      <!-- TAB 1: INQUIRIES -->
       <section id="tab-inquiries" class="tab-section space-y-4">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="text-xl font-extrabold text-slate-900">Student Inquiries & Support</h2>
-          <button onclick="loadAllAdminData()" class="text-xs bg-indigo-100 text-indigo-700 font-bold px-3 py-1.5 rounded-lg"><i class="fa-solid fa-rotate"></i> Refresh</button>
+          <div class="flex gap-2">
+            <button onclick="enableBrowserNotif()" class="text-xs bg-amber-100 text-amber-800 font-bold px-3 py-1.5 rounded-lg"><i class="fa-solid fa-bell mr-1"></i>Browser Alert ON</button>
+            <button onclick="loadAllAdminData()" class="text-xs bg-indigo-100 text-indigo-700 font-bold px-3 py-1.5 rounded-lg"><i class="fa-solid fa-rotate mr-1"></i>Refresh</button>
+          </div>
         </div>
         <div id="inquiries-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
       </section>
 
-      <!-- TAB 2: SETTINGS (LOGO, PROFILE, CONTACT) -->
+      <!-- TAB 2: SETTINGS & PHONE NOTIFICATIONS -->
       <section id="tab-settings" class="tab-section hidden">
-        <h2 class="text-xl font-extrabold text-slate-900 mb-4">Brand, Logo, Profile & Contact Settings</h2>
+        <h2 class="text-xl font-extrabold text-slate-900 mb-4">Website Settings, Profile & Phone Notification</h2>
         <form id="settings-form" class="space-y-6">
-          <!-- Branding -->
-          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-            <h3 class="font-bold text-indigo-700 border-b pb-2">1. Main Brand & Logo</h3>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+          <!-- Phone Notification Box -->
+          <div class="bg-amber-50 p-5 rounded-2xl border-2 border-amber-300 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 pb-2">
+              <h3 class="font-extrabold text-amber-900"><i class="fa-solid fa-mobile-screen-button mr-1"></i> Phone Push Notification System (100% Free)</h3>
+              <label class="inline-flex items-center gap-2 text-xs font-bold text-amber-900">
+                <input type="checkbox" id="set-enableNotifications" class="w-4 h-4" /> Alerts ON Rakhein
+              </label>
+            </div>
+            <div class="bg-white p-3.5 rounded-xl border border-amber-200 text-xs text-slate-700 space-y-1">
+              <p class="font-bold text-indigo-700">📱 Phone par Turant Alert kaise paayein (2 Minute Setup):</p>
+              <p><strong>Method 1 (Sabse Asaan - ntfy App):</strong> Play Store se free <strong>"ntfy"</strong> app install karein → App kholkar <strong>"+"</strong> dabayein → koi unique secret topic naam likhein (jaise: <code class="bg-slate-100 px-1 rounded">topper-kanpur-9988</code>) → Wahi exact naam neeche daalein aur Save karein!</p>
+              <p><strong>Method 2 (Telegram Bot):</strong> Telegram me <code class="bg-slate-100 px-1 rounded">@BotFather</code> se bot banakar Token aur apna Chat ID daalein.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label class="text-xs font-bold block mb-1">Brand Name</label>
-                <input type="text" id="set-brandName" class="w-full p-2.5 border rounded-xl text-sm" />
+                <label class="text-xs font-bold block mb-1">ntfy.sh Topic Name (Recommended)</label>
+                <input type="text" id="set-ntfyTopic" placeholder="e.g. topper-kanpur-9988" class="w-full p-2.5 border rounded-xl text-sm bg-white" />
               </div>
               <div>
-                <label class="text-xs font-bold block mb-1">Tagline</label>
-                <input type="text" id="set-tagline" class="w-full p-2.5 border rounded-xl text-sm" />
+                <label class="text-xs font-bold block mb-1">Telegram Bot Token (Optional)</label>
+                <input type="text" id="set-telegramBotToken" placeholder="123456:ABC..." class="w-full p-2.5 border rounded-xl text-sm bg-white" />
+              </div>
+              <div>
+                <label class="text-xs font-bold block mb-1">Telegram Chat ID (Optional)</label>
+                <input type="text" id="set-telegramChatId" placeholder="e.g. 987654321" class="w-full p-2.5 border rounded-xl text-sm bg-white" />
               </div>
             </div>
+            <button type="button" onclick="testPhoneNotification()" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow">
+              <i class="fa-solid fa-paper-plane mr-1"></i> Save Karne Ke Baad Test Phone Notification Bhejein
+            </button>
+          </div>
+
+          <!-- Branding & Hero -->
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+            <h3 class="font-bold text-indigo-700 border-b pb-2">1. Main Brand, Notice Bar & Stats</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div><label class="text-xs font-bold block mb-1">Brand Name</label><input type="text" id="set-brandName" class="w-full p-2.5 border rounded-xl text-sm" /></div>
+              <div><label class="text-xs font-bold block mb-1">Tagline</label><input type="text" id="set-tagline" class="w-full p-2.5 border rounded-xl text-sm" /></div>
+            </div>
             <div>
-              <label class="text-xs font-bold block mb-1">Brand Logo (Upload from Phone or Paste URL)</label>
+              <label class="text-xs font-bold block mb-1">Top Announcement / Notice Bar</label>
+              <input type="text" id="set-noticeBanner" placeholder="Khali chhodne par hide ho jayega" class="w-full p-2.5 border rounded-xl text-sm" />
+            </div>
+            <div>
+              <label class="text-xs font-bold block mb-1">Logo (Upload ya Google Drive/Image URL)</label>
               <div class="flex flex-wrap gap-2 items-center">
-                <input type="text" id="set-logoUrl" placeholder="Logo URL" class="flex-1 p-2.5 border rounded-xl text-sm" />
-                <label class="bg-indigo-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer hover:bg-indigo-700">
-                  <i class="fa-solid fa-upload mr-1"></i> Upload Logo
+                <input type="text" id="set-logoUrl" class="flex-1 p-2.5 border rounded-xl text-sm" />
+                <label class="bg-indigo-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer">
+                  <i class="fa-solid fa-upload mr-1"></i> Upload
                   <input type="file" accept="image/*" class="hidden" onchange="uploadImageToInput(this, 'set-logoUrl', 'preview-logo')" />
                 </label>
                 <img id="preview-logo" src="" class="hidden w-11 h-11 rounded-xl object-cover border" />
               </div>
             </div>
-            <div>
-              <label class="text-xs font-bold block mb-1">Hero Main Heading</label>
-              <input type="text" id="set-heroTitle" class="w-full p-2.5 border rounded-xl text-sm" />
-            </div>
-            <div>
-              <label class="text-xs font-bold block mb-1">Hero Subtitle</label>
-              <textarea id="set-heroSubtitle" rows="2" class="w-full p-2.5 border rounded-xl text-sm"></textarea>
+            <div><label class="text-xs font-bold block mb-1">Hero Title</label><input type="text" id="set-heroTitle" class="w-full p-2.5 border rounded-xl text-sm" /></div>
+            <div><label class="text-xs font-bold block mb-1">Hero Subtitle</label><textarea id="set-heroSubtitle" rows="2" class="w-full p-2.5 border rounded-xl text-sm"></textarea></div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div><label class="text-xs font-bold block mb-1">Students Guided</label><input type="text" id="set-stat-students" class="w-full p-2 border rounded-xl text-sm" /></div>
+              <div><label class="text-xs font-bold block mb-1">Hubs Count</label><input type="text" id="set-stat-facilities" class="w-full p-2 border rounded-xl text-sm" /></div>
+              <div><label class="text-xs font-bold block mb-1">Experience</label><input type="text" id="set-stat-exp" class="w-full p-2 border rounded-xl text-sm" /></div>
+              <div><label class="text-xs font-bold block mb-1">Support Label</label><input type="text" id="set-stat-support" class="w-full p-2 border rounded-xl text-sm" /></div>
             </div>
           </div>
 
           <!-- Owner Profile -->
           <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-            <h3 class="font-bold text-indigo-700 border-b pb-2">2. Aapki Khud Ki Profile (Owner / Agent)</h3>
+            <h3 class="font-bold text-indigo-700 border-b pb-2">2. Aapki Profile & Video Tour</h3>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div>
-                <label class="text-xs font-bold block mb-1">Owner Name</label>
-                <input type="text" id="set-ownerName" class="w-full p-2.5 border rounded-xl text-sm" />
-              </div>
-              <div>
-                <label class="text-xs font-bold block mb-1">Role / Designation</label>
-                <input type="text" id="set-ownerRole" class="w-full p-2.5 border rounded-xl text-sm" />
-              </div>
-              <div>
-                <label class="text-xs font-bold block mb-1">Experience Badge</label>
-                <input type="text" id="set-ownerExperience" class="w-full p-2.5 border rounded-xl text-sm" />
-              </div>
+              <div><label class="text-xs font-bold block mb-1">Owner Name</label><input type="text" id="set-ownerName" class="w-full p-2.5 border rounded-xl text-sm" /></div>
+              <div><label class="text-xs font-bold block mb-1">Role / Designation</label><input type="text" id="set-ownerRole" class="w-full p-2.5 border rounded-xl text-sm" /></div>
+              <div><label class="text-xs font-bold block mb-1">Experience Badge</label><input type="text" id="set-ownerExperience" class="w-full p-2.5 border rounded-xl text-sm" /></div>
             </div>
             <div>
-              <label class="text-xs font-bold block mb-1">Owner Photo (Upload from Phone or URL)</label>
+              <label class="text-xs font-bold block mb-1">Owner Photo (Upload ya URL)</label>
               <div class="flex flex-wrap gap-2 items-center">
-                <input type="text" id="set-ownerPhotoUrl" placeholder="Photo URL" class="flex-1 p-2.5 border rounded-xl text-sm" />
-                <label class="bg-indigo-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer hover:bg-indigo-700">
-                  <i class="fa-solid fa-camera mr-1"></i> Upload Photo
+                <input type="text" id="set-ownerPhotoUrl" class="flex-1 p-2.5 border rounded-xl text-sm" />
+                <label class="bg-indigo-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer">
+                  <i class="fa-solid fa-camera mr-1"></i> Upload
                   <input type="file" accept="image/*" class="hidden" onchange="uploadImageToInput(this, 'set-ownerPhotoUrl', 'preview-owner')" />
                 </label>
                 <img id="preview-owner" src="" class="hidden w-11 h-11 rounded-full object-cover border" />
               </div>
             </div>
-            <div>
-              <label class="text-xs font-bold block mb-1">Owner Bio / Introduction</label>
-              <textarea id="set-ownerBio" rows="3" class="w-full p-2.5 border rounded-xl text-sm"></textarea>
-            </div>
+            <div><label class="text-xs font-bold block mb-1">Owner Bio</label><textarea id="set-ownerBio" rows="3" class="w-full p-2.5 border rounded-xl text-sm"></textarea></div>
+            <div><label class="text-xs font-bold block mb-1">YouTube Video Tour URL (Optional - Koi bhi YouTube link chalega)</label><input type="text" id="set-aboutVideoUrl" placeholder="https://youtu.be/..." class="w-full p-2.5 border rounded-xl text-sm" /></div>
           </div>
 
           <!-- Contact & Social -->
           <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-            <h3 class="font-bold text-indigo-700 border-b pb-2">3. Contact, Address, Map & Social Media</h3>
+            <h3 class="font-bold text-indigo-700 border-b pb-2">3. Contact, Address, Map & Social Links</h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label class="text-xs font-bold block mb-1">Calling Phone Number</label>
-                <input type="text" id="set-phone" class="w-full p-2.5 border rounded-xl text-sm" />
-              </div>
-              <div>
-                <label class="text-xs font-bold block mb-1">WhatsApp Number (With 91, e.g. 919876543210)</label>
-                <input type="text" id="set-whatsapp" class="w-full p-2.5 border rounded-xl text-sm" />
-              </div>
-              <div>
-                <label class="text-xs font-bold block mb-1">Email</label>
-                <input type="email" id="set-email" class="w-full p-2.5 border rounded-xl text-sm" />
-              </div>
-              <div>
-                <label class="text-xs font-bold block mb-1">Support Hours</label>
-                <input type="text" id="set-supportHours" class="w-full p-2.5 border rounded-xl text-sm" />
-              </div>
+              <div><label class="text-xs font-bold block mb-1">Phone</label><input type="text" id="set-phone" class="w-full p-2.5 border rounded-xl text-sm" /></div>
+              <div><label class="text-xs font-bold block mb-1">WhatsApp (With 91)</label><input type="text" id="set-whatsapp" class="w-full p-2.5 border rounded-xl text-sm" /></div>
+              <div><label class="text-xs font-bold block mb-1">Email</label><input type="email" id="set-email" class="w-full p-2.5 border rounded-xl text-sm" /></div>
+              <div><label class="text-xs font-bold block mb-1">Support Hours</label><input type="text" id="set-supportHours" class="w-full p-2.5 border rounded-xl text-sm" /></div>
             </div>
-            <div>
-              <label class="text-xs font-bold block mb-1">Full Address</label>
-              <input type="text" id="set-address" class="w-full p-2.5 border rounded-xl text-sm" />
-            </div>
-            <div>
-              <label class="text-xs font-bold block mb-1">Google Map Embed URL</label>
-              <input type="text" id="set-googleMapEmbedUrl" class="w-full p-2.5 border rounded-xl text-sm" />
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <input type="text" id="set-instagram" placeholder="Instagram Link" class="w-full p-2.5 border rounded-xl text-sm" />
-              <input type="text" id="set-facebook" placeholder="Facebook Link" class="w-full p-2.5 border rounded-xl text-sm" />
-              <input type="text" id="set-youtube" placeholder="YouTube Link" class="w-full p-2.5 border rounded-xl text-sm" />
-              <input type="text" id="set-telegram" placeholder="Telegram Link" class="w-full p-2.5 border rounded-xl text-sm" />
+            <div><label class="text-xs font-bold block mb-1">Full Address</label><input type="text" id="set-address" class="w-full p-2.5 border rounded-xl text-sm" /></div>
+            <div><label class="text-xs font-bold block mb-1">Google Map Link / Address / Embed Code (Koi bhi paste karein)</label><input type="text" id="set-googleMapEmbedUrl" class="w-full p-2.5 border rounded-xl text-sm" /></div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input type="text" id="set-instagram" placeholder="Instagram URL" class="p-2.5 border rounded-xl text-sm" />
+              <input type="text" id="set-facebook" placeholder="Facebook URL" class="p-2.5 border rounded-xl text-sm" />
+              <input type="text" id="set-youtube" placeholder="YouTube URL" class="p-2.5 border rounded-xl text-sm" />
+              <input type="text" id="set-telegram" placeholder="Telegram URL" class="p-2.5 border rounded-xl text-sm" />
             </div>
           </div>
 
@@ -205,83 +211,89 @@
         </form>
       </section>
 
-      <!-- TAB 3: SERVICES -->
+      <!-- TAB 3: SERVICES (MULTI-IMAGE) -->
       <section id="tab-services" class="tab-section hidden space-y-6">
         <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-          <h2 id="svc-form-title" class="text-lg font-extrabold text-slate-900 mb-3">Add New TOPPER Service</h2>
+          <h2 id="svc-form-title" class="text-lg font-extrabold text-slate-900 mb-3">Add / Edit TOPPER Service</h2>
           <form id="service-form" class="space-y-3">
             <input type="hidden" id="svc-id" />
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
               <input type="text" id="svc-name" required placeholder="Name (e.g. Topper Boys Hostel)" class="p-2.5 border rounded-xl text-sm" />
+              <input type="text" id="svc-slug" placeholder="Clean URL (e.g. boys-hostel)" class="p-2.5 border rounded-xl text-sm" />
+              <input type="text" id="svc-badge" placeholder="Badge (e.g. Most Popular)" class="p-2.5 border rounded-xl text-sm" />
               <select id="svc-category" class="p-2.5 border rounded-xl text-sm bg-white">
                 <option value="Hostel">Hostel</option>
                 <option value="Library">Library</option>
-                <option value="Food">Food (Restaurant/Bhojnalaya)</option>
+                <option value="Food">Food</option>
                 <option value="Service">Other Service</option>
               </select>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
               <input type="text" id="svc-priceText" placeholder="Price (e.g. ₹6,000/month)" class="p-2.5 border rounded-xl text-sm" />
+              <input type="text" id="svc-timings" placeholder="Timings" class="p-2.5 border rounded-xl text-sm" />
+              <input type="text" id="svc-address" placeholder="Address" class="p-2.5 border rounded-xl text-sm" />
+              <input type="number" id="svc-order" placeholder="Order" value="0" class="p-2.5 border rounded-xl text-sm" />
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <input type="text" id="svc-timings" placeholder="Timings (e.g. 6 AM - 11 PM)" class="p-2.5 border rounded-xl text-sm" />
-              <input type="text" id="svc-address" placeholder="Location / Address" class="p-2.5 border rounded-xl text-sm" />
-              <input type="number" id="svc-order" placeholder="Order (e.g. 1)" value="0" class="p-2.5 border rounded-xl text-sm" />
-            </div>
-            <input type="text" id="svc-shortDesc" required placeholder="Short Description (Card par dikhega)" class="w-full p-2.5 border rounded-xl text-sm" />
-            <textarea id="svc-fullDesc" rows="2" placeholder="Full Description (Details modal me dikhega)" class="w-full p-2.5 border rounded-xl text-sm"></textarea>
-            <input type="text" id="svc-features" placeholder="Features comma se alag karein (e.g. AC Rooms, Wi-Fi, CCTV)" class="w-full p-2.5 border rounded-xl text-sm" />
+            <input type="text" id="svc-shortDesc" required placeholder="Short Description" class="w-full p-2.5 border rounded-xl text-sm" />
+            <textarea id="svc-fullDesc" rows="2" placeholder="Full Description" class="w-full p-2.5 border rounded-xl text-sm"></textarea>
+            <input type="text" id="svc-features" placeholder="Features comma se (AC Rooms, Wi-Fi, CCTV)" class="w-full p-2.5 border rounded-xl text-sm" />
             <div class="flex flex-wrap gap-2 items-center">
-              <input type="text" id="svc-imageUrl" placeholder="Image URL" class="flex-1 p-2.5 border rounded-xl text-sm" />
+              <input type="text" id="svc-imageUrl" placeholder="Main Cover Photo URL" class="flex-1 p-2.5 border rounded-xl text-sm" />
               <label class="bg-indigo-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer">
-                <i class="fa-solid fa-upload mr-1"></i> Upload Image
+                <i class="fa-solid fa-upload mr-1"></i> Upload Cover
                 <input type="file" accept="image/*" class="hidden" onchange="uploadImageToInput(this, 'svc-imageUrl')" />
               </label>
             </div>
-            <label class="inline-flex items-center gap-2 text-xs font-bold">
-              <input type="checkbox" id="svc-isActive" checked class="w-4 h-4" /> Website par Show karein (Active)
-            </label>
+            <div>
+              <div class="flex justify-between items-center mb-1">
+                <label class="text-xs font-bold">Extra Photos (Har line me ek URL ya Upload dabayein)</label>
+                <label class="bg-slate-800 text-white text-[11px] font-bold px-3 py-1 rounded-lg cursor-pointer">
+                  + Upload Extra Photo
+                  <input type="file" accept="image/*" class="hidden" onchange="appendUploadedUrl(this, 'svc-galleryImages')" />
+                </label>
+              </div>
+              <textarea id="svc-galleryImages" rows="2" placeholder="Extra photo URLs (one per line)" class="w-full p-2.5 border rounded-xl text-xs"></textarea>
+            </div>
+            <label class="inline-flex items-center gap-2 text-xs font-bold"><input type="checkbox" id="svc-isActive" checked class="w-4 h-4" /> Active</label>
             <div class="flex gap-2">
-              <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-2.5 rounded-xl text-sm">Save Service</button>
-              <button type="button" onclick="resetServiceForm()" class="bg-slate-200 text-slate-700 font-bold px-4 py-2.5 rounded-xl text-sm">Clear / Cancel</button>
+              <button type="submit" class="bg-indigo-600 text-white font-bold px-6 py-2.5 rounded-xl text-sm">Save Service</button>
+              <button type="button" onclick="resetServiceForm()" class="bg-slate-200 text-slate-700 font-bold px-4 py-2.5 rounded-xl text-sm">Clear</button>
             </div>
           </form>
         </div>
         <div id="services-admin-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
       </section>
 
-      <!-- TAB 4: COACHING GUIDE -->
+      <!-- TAB 4: COACHING -->
       <section id="tab-coaching" class="tab-section hidden space-y-6">
         <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-          <h2 id="coach-form-title" class="text-lg font-extrabold text-slate-900 mb-3">Add Kanpur NEET / IIT Coaching Guide</h2>
+          <h2 id="coach-form-title" class="text-lg font-extrabold text-slate-900 mb-3">Add / Edit Kanpur NEET / IIT Guide</h2>
           <form id="coaching-form" class="space-y-3">
             <input type="hidden" id="coach-id" />
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <input type="text" id="coach-name" required placeholder="Institute / Guide Name" class="p-2.5 border rounded-xl text-sm" />
               <select id="coach-exam" class="p-2.5 border rounded-xl text-sm bg-white">
-                <option value="NEET">NEET</option>
-                <option value="IIT-JEE">IIT-JEE</option>
-                <option value="Foundation">Foundation</option>
-                <option value="All Exams">All Exams</option>
+                <option value="NEET">NEET</option><option value="IIT-JEE">IIT-JEE</option>
+                <option value="Foundation">Foundation</option><option value="All Exams">All Exams</option>
               </select>
-              <input type="text" id="coach-area" placeholder="Area (e.g. Kakadeo, Kanpur)" value="Kakadeo, Kanpur" class="p-2.5 border rounded-xl text-sm" />
+              <input type="text" id="coach-area" value="Kakadeo, Kanpur" class="p-2.5 border rounded-xl text-sm" />
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <input type="text" id="coach-fee" placeholder="Fee Range (e.g. ₹50,000 - ₹1,20,000)" class="p-2.5 border rounded-xl text-sm" />
-              <input type="text" id="coach-batch" placeholder="Batches (e.g. Dropper, 11th, 12th)" class="p-2.5 border rounded-xl text-sm" />
+              <input type="text" id="coach-fee" placeholder="Fee Range" class="p-2.5 border rounded-xl text-sm" />
+              <input type="text" id="coach-batch" placeholder="Batches" class="p-2.5 border rounded-xl text-sm" />
             </div>
-            <textarea id="coach-guide" rows="2" placeholder="Admission Guide / Details" class="w-full p-2.5 border rounded-xl text-sm"></textarea>
-            <input type="text" id="coach-offer" placeholder="Special Agent Offer (e.g. Fee Discount + Hostel Combo)" class="w-full p-2.5 border rounded-xl text-sm" />
+            <textarea id="coach-guide" rows="2" placeholder="Admission Guide Details" class="w-full p-2.5 border rounded-xl text-sm"></textarea>
+            <input type="text" id="coach-offer" placeholder="Special Offer" class="w-full p-2.5 border rounded-xl text-sm" />
             <div class="flex flex-wrap gap-2 items-center">
               <input type="text" id="coach-imageUrl" placeholder="Image URL" class="flex-1 p-2.5 border rounded-xl text-sm" />
               <label class="bg-indigo-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer">
-                <i class="fa-solid fa-upload mr-1"></i> Upload Image
+                <i class="fa-solid fa-upload mr-1"></i> Upload
                 <input type="file" accept="image/*" class="hidden" onchange="uploadImageToInput(this, 'coach-imageUrl')" />
               </label>
             </div>
-            <label class="inline-flex items-center gap-2 text-xs font-bold">
-              <input type="checkbox" id="coach-isActive" checked class="w-4 h-4" /> Active
-            </label>
+            <label class="inline-flex items-center gap-2 text-xs font-bold"><input type="checkbox" id="coach-isActive" checked class="w-4 h-4" /> Active</label>
             <div class="flex gap-2">
-              <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-2.5 rounded-xl text-sm">Save Coaching Guide</button>
+              <button type="submit" class="bg-indigo-600 text-white font-bold px-6 py-2.5 rounded-xl text-sm">Save Coaching</button>
               <button type="button" onclick="resetCoachingForm()" class="bg-slate-200 text-slate-700 font-bold px-4 py-2.5 rounded-xl text-sm">Clear</button>
             </div>
           </form>
@@ -289,23 +301,49 @@
         <div id="coaching-admin-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
       </section>
 
-      <!-- TAB 5: GALLERY -->
+      <!-- TAB 5: SOCIAL UPDATES FEED -->
+      <section id="tab-posts" class="tab-section hidden space-y-6">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <h2 id="post-form-title" class="text-lg font-extrabold text-slate-900 mb-3">Publish Update / Social Post</h2>
+          <form id="post-form" class="space-y-3">
+            <input type="hidden" id="post-id" />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input type="text" id="post-title" required placeholder="Headline (e.g. Sunday Special Thali / New NEET Batch)" class="p-2.5 border rounded-xl text-sm" />
+              <input type="text" id="post-tag" value="Update" placeholder="Tag (e.g. Hostel Seat, Offer, NEET Tip)" class="p-2.5 border rounded-xl text-sm" />
+            </div>
+            <textarea id="post-content" required rows="3" placeholder="Update details likhein..." class="w-full p-2.5 border rounded-xl text-sm"></textarea>
+            <div class="flex flex-wrap gap-2 items-center">
+              <input type="text" id="post-mediaUrl" placeholder="Photo URL (Optional)" class="flex-1 p-2.5 border rounded-xl text-sm" />
+              <label class="bg-indigo-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer">
+                <i class="fa-solid fa-camera mr-1"></i> Upload Photo
+                <input type="file" accept="image/*" class="hidden" onchange="uploadImageToInput(this, 'post-mediaUrl')" />
+              </label>
+            </div>
+            <label class="inline-flex items-center gap-2 text-xs font-bold"><input type="checkbox" id="post-isActive" checked class="w-4 h-4" /> Active</label>
+            <div class="flex gap-2">
+              <button type="submit" class="bg-indigo-600 text-white font-bold px-6 py-2.5 rounded-xl text-sm">Publish Post</button>
+              <button type="button" onclick="resetPostForm()" class="bg-slate-200 text-slate-700 font-bold px-4 py-2.5 rounded-xl text-sm">Clear</button>
+            </div>
+          </form>
+        </div>
+        <div id="posts-admin-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- TAB 6: GALLERY -->
       <section id="tab-gallery" class="tab-section hidden space-y-6">
         <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-          <h2 class="text-lg font-extrabold text-slate-900 mb-3">Add New Photo to Gallery</h2>
+          <h2 class="text-lg font-extrabold text-slate-900 mb-3">Add Photo to Gallery</h2>
           <form id="gallery-form" class="space-y-3">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <input type="text" id="gal-title" required placeholder="Photo Title (e.g. Topper Boys Hostel AC Room)" class="p-2.5 border rounded-xl text-sm" />
+              <input type="text" id="gal-title" required placeholder="Photo Title" class="p-2.5 border rounded-xl text-sm" />
               <select id="gal-category" class="p-2.5 border rounded-xl text-sm bg-white">
-                <option value="Boys Hostel">Boys Hostel</option>
-                <option value="Girls Hostel">Girls Hostel</option>
-                <option value="Library">Library</option>
-                <option value="Restaurant">Restaurant</option>
-                <option value="Bhojnalaya">Bhojnalaya</option>
-                <option value="Coaching">Coaching</option>
+                <option value="Boys Hostel">Boys Hostel</option><option value="Girls Hostel">Girls Hostel</option>
+                <option value="Library">Library</option><option value="Restaurant">Restaurant</option>
+                <option value="Bhojnalaya">Bhojnalaya</option><option value="Coaching">Coaching</option>
                 <option value="Events">Events</option>
               </select>
             </div>
+            <input type="text" id="gal-description" placeholder="Short Caption / Description (Optional)" class="w-full p-2.5 border rounded-xl text-sm" />
             <div class="flex flex-wrap gap-2 items-center">
               <input type="text" id="gal-imageUrl" required placeholder="Photo URL (Ya Upload button dabayein)" class="flex-1 p-2.5 border rounded-xl text-sm" />
               <label class="bg-indigo-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer">
@@ -313,20 +351,50 @@
                 <input type="file" accept="image/*" class="hidden" onchange="uploadImageToInput(this, 'gal-imageUrl')" />
               </label>
             </div>
-            <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-2.5 rounded-xl text-sm">Add to Gallery</button>
+            <button type="submit" class="bg-indigo-600 text-white font-bold px-6 py-2.5 rounded-xl text-sm">Add to Gallery</button>
           </form>
         </div>
         <div id="gallery-admin-list" class="grid grid-cols-2 sm:grid-cols-4 gap-4"></div>
       </section>
 
-      <!-- TAB 6: FAQ -->
+      <!-- TAB 7: REVIEWS -->
+      <section id="tab-reviews" class="tab-section hidden space-y-6">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <h2 id="rev-form-title" class="text-lg font-extrabold text-slate-900 mb-3">Add / Edit Student Review</h2>
+          <form id="review-form" class="space-y-3">
+            <input type="hidden" id="rev-id" />
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <input type="text" id="rev-name" required placeholder="Student Name" class="p-2.5 border rounded-xl text-sm" />
+              <input type="text" id="rev-tag" placeholder="Tag (e.g. NEET • Boys Hostel)" class="p-2.5 border rounded-xl text-sm" />
+              <select id="rev-rating" class="p-2.5 border rounded-xl text-sm bg-white">
+                <option value="5">5 Stars (★★★★★)</option><option value="4">4 Stars (★★★★)</option><option value="3">3 Stars</option>
+              </select>
+            </div>
+            <textarea id="rev-comment" required rows="2" placeholder="Student ka review likhein" class="w-full p-2.5 border rounded-xl text-sm"></textarea>
+            <div class="flex flex-wrap gap-2 items-center">
+              <input type="text" id="rev-photoUrl" placeholder="Student Photo URL (Optional)" class="flex-1 p-2.5 border rounded-xl text-sm" />
+              <label class="bg-indigo-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer">
+                Upload <input type="file" accept="image/*" class="hidden" onchange="uploadImageToInput(this, 'rev-photoUrl')" />
+              </label>
+            </div>
+            <label class="inline-flex items-center gap-2 text-xs font-bold"><input type="checkbox" id="rev-isActive" checked class="w-4 h-4" /> Active</label>
+            <div class="flex gap-2">
+              <button type="submit" class="bg-indigo-600 text-white font-bold px-6 py-2.5 rounded-xl text-sm">Save Review</button>
+              <button type="button" onclick="resetReviewForm()" class="bg-slate-200 text-slate-700 font-bold px-4 py-2.5 rounded-xl text-sm">Clear</button>
+            </div>
+          </form>
+        </div>
+        <div id="reviews-admin-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- TAB 8: FAQ -->
       <section id="tab-faqs" class="tab-section hidden space-y-6">
         <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
           <h2 class="text-lg font-extrabold text-slate-900 mb-3">Add / Edit FAQ</h2>
           <form id="faq-form" class="space-y-3">
             <input type="hidden" id="faq-id" />
-            <input type="text" id="faq-question" required placeholder="Sawal (Question)" class="w-full p-2.5 border rounded-xl text-sm" />
-            <textarea id="faq-answer" required rows="2" placeholder="Jawab (Answer)" class="w-full p-2.5 border rounded-xl text-sm"></textarea>
+            <input type="text" id="faq-question" required placeholder="Question" class="w-full p-2.5 border rounded-xl text-sm" />
+            <textarea id="faq-answer" required rows="2" placeholder="Answer" class="w-full p-2.5 border rounded-xl text-sm"></textarea>
             <input type="number" id="faq-order" value="0" placeholder="Order" class="w-32 p-2.5 border rounded-xl text-sm" />
             <div class="flex gap-2">
               <button type="submit" class="bg-indigo-600 text-white font-bold px-6 py-2.5 rounded-xl text-sm">Save FAQ</button>
@@ -337,20 +405,14 @@
         <div id="faqs-admin-list" class="space-y-3"></div>
       </section>
 
-      <!-- TAB 7: SECURITY -->
+      <!-- TAB 9: SECURITY -->
       <section id="tab-security" class="tab-section hidden">
         <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm max-w-md">
-          <h2 class="text-lg font-extrabold text-slate-900 mb-3">Change Admin Email & Password</h2>
+          <h2 class="text-lg font-extrabold text-slate-900 mb-3">Change Admin Login</h2>
           <form id="security-form" class="space-y-3">
-            <div>
-              <label class="text-xs font-bold block mb-1">New Email (Optional)</label>
-              <input type="email" id="sec-email" placeholder="New Admin Email" class="w-full p-2.5 border rounded-xl text-sm" />
-            </div>
-            <div>
-              <label class="text-xs font-bold block mb-1">New Password (Min 6 chars)</label>
-              <input type="password" id="sec-password" minlength="6" placeholder="New Password" class="w-full p-2.5 border rounded-xl text-sm" />
-            </div>
-            <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-2.5 rounded-xl text-sm">Update Login Details</button>
+            <input type="email" id="sec-email" placeholder="New Admin Email (Optional)" class="w-full p-2.5 border rounded-xl text-sm" />
+            <input type="password" id="sec-password" minlength="6" placeholder="New Password (Min 6 chars)" class="w-full p-2.5 border rounded-xl text-sm" />
+            <button type="submit" class="bg-indigo-600 text-white font-bold px-6 py-2.5 rounded-xl text-sm">Update Login</button>
           </form>
         </div>
       </section>
