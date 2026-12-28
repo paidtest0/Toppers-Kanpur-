@@ -1,5 +1,5 @@
 let token = localStorage.getItem('topper_admin_token') || '';
-let adminData = { settings: {}, services: [], offers: [], coaching: [], posts: [], gallery: [], reviews: [], faqs: [], inquiries: [] };
+let adminData = { settings: {}, services: [], offers: [], coaching: [], posts: [], gallery: [], reviews: [], faqs: [], inquiries: [], students: [] };
 let lastTotalMessages = null;
 let pollInterval = null;
 let activeChatId = null;
@@ -13,7 +13,7 @@ function showToast(msg, isError = false) {
   t.textContent = msg;
   t.className = `fixed top-4 right-4 z-50 px-4 py-3 rounded-xl shadow-xl text-sm font-bold text-white max-w-xs ${isError ? 'bg-red-600' : 'bg-emerald-600'}`;
   t.classList.remove('hidden');
-  setTimeout(() => t.classList.add('hidden'), 4000);
+  setTimeout(() => t.classList.add('hidden'), 4500);
 }
 
 function playBeep() {
@@ -28,19 +28,58 @@ function playBeep() {
   } catch (e) {}
 }
 
-window.enableBrowserNotif = async function () {
-  if (!('Notification' in window)) return showToast('Browser notification support nahi karta', true);
-  const perm = await Notification.requestPermission();
-  if (perm === 'granted') { playBeep(); showToast('✅ Browser Sound & Alerts ON!'); }
-  else showToast('Permission deny ki gayi', true);
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+  return outputArray;
+}
+
+// Direct Phone Chrome Push Notification Subscribe
+window.subscribePhonePush = async function () {
+  try {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+      return showToast('Aapka browser Push Notification support nahi karta. Chrome use karein.', true);
+    }
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') {
+      return showToast('Notification permission block hai! Chrome Settings -> Site Settings me Notifications Allow karein.', true);
+    }
+    const reg = await navigator.serviceWorker.register('/sw.js');
+    await navigator.serviceWorker.ready;
+
+    const { publicKey } = await apiFetch('/api/admin/push/public-key');
+    if (!publicKey) return showToast('VAPID key missing — Server restart karein', true);
+
+    const subscription = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(publicKey)
+    });
+
+    await apiFetch('/api/admin/push/subscribe', {
+      method: 'POST',
+      body: JSON.stringify({ subscription, deviceLabel: navigator.userAgent.slice(0, 45) })
+    });
+    playBeep();
+    showToast('✅ Phone Chrome Notification Connect Ho Gaya! Ab Test button dabayein.');
+  } catch (err) {
+    showToast('Push error: ' + err.message, true);
+  }
+};
+
+window.testPhoneNotification = async function () {
+  try {
+    const res = await apiFetch('/api/admin/test-notification', { method: 'POST' });
+    showToast('✅ ' + res.message);
+  } catch (err) { showToast('❌ ' + err.message, true); }
 };
 
 async function apiFetch(url, options = {}) {
   const headers = options.headers || {};
   if (token) headers['Authorization'] = `Bearer ${token}`;
-  if (!(options.body instanceof FormData) && !headers['Content-Type']) {
-    headers['Content-Type'] = 'application/json';
-  }
+  if (!(options.body instanceof FormData) && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
   const res = await fetch(url, { ...options, headers });
   const data = await res.json();
   if (res.status === 401) { logout(); throw new Error('Session expire ho gaya, fir se login karein'); }
@@ -48,7 +87,6 @@ async function apiFetch(url, options = {}) {
   return data;
 }
 
-// Login
 document.getElementById('login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const btn = document.getElementById('login-btn');
@@ -56,10 +94,7 @@ document.getElementById('login-form').addEventListener('submit', async (e) => {
   try {
     const data = await apiFetch('/api/admin/login', {
       method: 'POST',
-      body: JSON.stringify({
-        email: document.getElementById('login-email').value.trim(),
-        password: document.getElementById('login-password').value
-      })
+      body: JSON.stringify({ email: document.getElementById('login-email').value.trim(), password: document.getElementById('login-password').value })
     });
     token = data.token;
     localStorage.setItem('topper_admin_token', token);
@@ -100,9 +135,6 @@ async function initDashboard() {
       if (lastTotalMessages !== null && totalMsgs > lastTotalMessages) {
         playBeep();
         showToast('🔔 Nayi Booking ya Chat Message aaya hai!');
-        if ('Notification' in window && Notification.permission === 'granted') {
-          new Notification('TOPPER Admin Alert', { body: 'Nayi Student Booking ya Chat Message aaya hai!' });
-        }
       }
       adminData.inquiries = inquiries;
       lastTotalMessages = totalMsgs;
@@ -114,7 +146,7 @@ async function initDashboard() {
 
 window.loadAllAdminData = async function () {
   try {
-    const [settings, services, offers, coaching, posts, gallery, reviews, faqs, inquiries] = await Promise.all([
+    const [settings, services, offers, coaching, posts, gallery, reviews, faqs, inquiries, students] = await Promise.all([
       apiFetch('/api/admin/settings'),
       apiFetch('/api/admin/services'),
       apiFetch('/api/admin/offers'),
@@ -123,12 +155,14 @@ window.loadAllAdminData = async function () {
       apiFetch('/api/admin/gallery'),
       apiFetch('/api/admin/reviews'),
       apiFetch('/api/admin/faqs'),
-      apiFetch('/api/admin/inquiries')
+      apiFetch('/api/admin/inquiries'),
+      apiFetch('/api/admin/students')
     ]);
-    adminData = { settings: settings || {}, services, offers, coaching, posts, gallery, reviews, faqs, inquiries };
+    adminData = { settings: settings || {}, services, offers, coaching, posts, gallery, reviews, faqs, inquiries, students };
     lastTotalMessages = inquiries.reduce((acc, i) => acc + (i.messages?.length || 0) + 1, 0);
     fillSettingsForm();
     renderInquiries();
+    renderStudentsAdmin();
     renderServicesAdmin();
     renderOffersAdmin();
     renderCoachingAdmin();
@@ -139,47 +173,31 @@ window.loadAllAdminData = async function () {
   } catch (err) { showToast(err.message, true); }
 };
 
-// Upload Photo or Video Helper
 window.uploadMediaToInput = async function (fileInput, targetInputId, previewId = null) {
-  const file = fileInput.files[0];
-  if (!file) return;
-  showToast('Upload ho raha hai (Photo/Video)...');
-  const formData = new FormData();
-  formData.append('image', file);
+  const file = fileInput.files[0]; if (!file) return;
+  showToast('Upload ho raha hai...');
+  const formData = new FormData(); formData.append('image', file);
   try {
     const data = await apiFetch('/api/admin/upload', { method: 'POST', body: formData });
     document.getElementById(targetInputId).value = data.url;
-    if (previewId) {
-      const img = document.getElementById(previewId);
-      img.src = data.url;
-      img.classList.remove('hidden');
-    }
+    if (previewId) { const img = document.getElementById(previewId); img.src = data.url; img.classList.remove('hidden'); }
     showToast('✅ Upload complete!');
   } catch (err) { showToast('Upload error: ' + err.message, true); }
 };
 
 window.appendUploadedUrl = async function (fileInput, textareaId) {
-  const file = fileInput.files[0];
-  if (!file) return;
-  showToast('Extra photo upload ho rahi hai...');
-  const formData = new FormData();
-  formData.append('image', file);
+  const file = fileInput.files[0]; if (!file) return;
+  showToast('Uploading...');
+  const formData = new FormData(); formData.append('image', file);
   try {
     const data = await apiFetch('/api/admin/upload', { method: 'POST', body: formData });
     const ta = document.getElementById(textareaId);
     ta.value = ta.value.trim() ? `${ta.value.trim()}\n${data.url}` : data.url;
-    showToast('✅ Extra photo add ho gayi!');
-  } catch (err) { showToast('Upload error: ' + err.message, true); }
+    showToast('✅ Added!');
+  } catch (err) { showToast('Error: ' + err.message, true); }
 };
 
-window.testPhoneNotification = async function () {
-  try {
-    const res = await apiFetch('/api/admin/test-notification', { method: 'POST' });
-    showToast('✅ ' + res.message);
-  } catch (err) { showToast('❌ ' + err.message, true); }
-};
-
-// 1. INQUIRIES, APPROVAL & LIVE CHAT
+// 1. INQUIRIES & LIVE CHAT
 function renderInquiries() {
   const pendingCount = adminData.inquiries.filter(i => ['Pending', 'Under Review'].includes(i.status)).length;
   const badge = document.getElementById('pending-badge');
@@ -187,16 +205,13 @@ function renderInquiries() {
   badge.classList.toggle('hidden', pendingCount === 0);
 
   const box = document.getElementById('inquiries-list');
-  if (!adminData.inquiries.length) {
-    box.innerHTML = `<p class="text-slate-500 text-sm">Abhi koi booking ya inquiry nahi aayi hai.</p>`;
-    return;
-  }
+  if (!adminData.inquiries.length) { box.innerHTML = `<p class="text-slate-500 text-sm">Abhi koi booking ya inquiry nahi aayi hai.</p>`; return; }
 
   box.innerHTML = adminData.inquiries.map(inq => {
     const pay = inq.payment || {};
     const hasPay = pay.paymentStatus && pay.paymentStatus !== 'None';
     return `
-      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
+      <div class="bg-white p-4 rounded-2xl border shadow-sm space-y-2.5">
         <div class="flex justify-between items-start gap-2">
           <div>
             <span class="bg-indigo-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full">${esc(inq.token || 'NO-TOKEN')}</span>
@@ -211,26 +226,14 @@ function renderInquiries() {
             <option value="Resolved" ${inq.status === 'Resolved' ? 'selected' : ''}>✅ Resolved</option>
           </select>
         </div>
-
-        ${hasPay ? `
-          <div class="bg-emerald-50 border border-emerald-200 p-2.5 rounded-xl text-xs space-y-1">
-            <p class="font-bold text-emerald-900">💳 Paid: ₹${pay.amount} • UTR: ${esc(pay.utrNumber)}</p>
-            <p class="text-emerald-700">Payment: <strong>${esc(pay.paymentStatus)}</strong> ${inq.seatDeducted ? '(Seat Deducted ✓)' : ''}</p>
-            ${pay.screenshotUrl ? `<a href="${esc(pay.screenshotUrl)}" target="_blank" class="text-indigo-600 underline font-bold inline-block">Screenshot Dekhein ↗</a>` : ''}
-          </div>
-        ` : ''}
-
+        ${hasPay ? `<div class="bg-emerald-50 border border-emerald-200 p-2.5 rounded-xl text-xs space-y-1"><p class="font-bold text-emerald-900">💳 Paid: ₹${pay.amount} • UTR: ${esc(pay.utrNumber)}</p><p class="text-emerald-700">Payment: <strong>${esc(pay.paymentStatus)}</strong> ${inq.seatDeducted ? '(Seat Deducted ✓)' : ''}</p>${pay.screenshotUrl ? `<a href="${esc(pay.screenshotUrl)}" target="_blank" class="text-indigo-600 underline font-bold inline-block">Screenshot Dekhein ↗</a>` : ''}</div>` : ''}
         <p class="text-xs text-slate-600">${esc(inq.message || 'No message')}</p>
-
         <div class="flex gap-1.5">
-          <input type="text" id="remark-${inq._id}" value="${esc(inq.adminRemark || '')}" placeholder="Admin note/remark (student ko dikhega)" class="flex-1 px-2.5 py-1.5 border rounded-lg text-xs" />
+          <input type="text" id="remark-${inq._id}" value="${esc(inq.adminRemark || '')}" placeholder="Admin note (student ko dikhega)" class="flex-1 px-2.5 py-1.5 border rounded-lg text-xs" />
           <button onclick="saveInquiryUpdate('${inq._id}')" class="bg-slate-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Save</button>
         </div>
-
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t text-xs">
-          <button onclick="openAdminChat('${inq._id}')" class="bg-emerald-600 text-white px-3 py-1.5 rounded-lg font-bold">
-            <i class="fa-solid fa-comments mr-1"></i>Live Chat (${inq.messages?.length || 0})
-          </button>
+          <button onclick="openAdminChat('${inq._id}')" class="bg-emerald-600 text-white px-3 py-1.5 rounded-lg font-bold"><i class="fa-solid fa-comments mr-1"></i>Live Chat (${inq.messages?.length || 0})</button>
           <div class="flex gap-1.5">
             <a href="tel:${esc(inq.phone)}" class="bg-indigo-600 text-white px-2.5 py-1.5 rounded-lg font-bold"><i class="fa-solid fa-phone"></i></a>
             <a href="https://wa.me/91${esc(inq.phone.replace(/\D/g, '').slice(-10))}" target="_blank" class="bg-emerald-500 text-white px-2.5 py-1.5 rounded-lg font-bold"><i class="fa-brands fa-whatsapp"></i></a>
@@ -244,21 +247,16 @@ function renderInquiries() {
 
 window.saveInquiryUpdate = async function (id) {
   try {
-    const status = document.getElementById(`status-${id}`).value;
-    const adminRemark = document.getElementById(`remark-${id}`).value.trim();
     await apiFetch(`/api/admin/inquiries/${id}`, {
       method: 'PUT',
-      body: JSON.stringify({ status, adminRemark })
+      body: JSON.stringify({ status: document.getElementById(`status-${id}`).value, adminRemark: document.getElementById(`remark-${id}`).value.trim() })
     });
-    showToast('✅ Status & Remark updated!');
-    loadAllAdminData();
+    showToast('✅ Updated!'); loadAllAdminData();
   } catch (err) { showToast(err.message, true); }
 };
 
-// Admin Live Chat Modal
 window.openAdminChat = function (id) {
-  const inq = adminData.inquiries.find(x => x._id === id);
-  if (!inq) return;
+  const inq = adminData.inquiries.find(x => x._id === id); if (!inq) return;
   activeChatId = id;
   document.getElementById('admin-chat-id').value = id;
   document.getElementById('admin-chat-title').textContent = `${inq.name} [${inq.token || ''}]`;
@@ -268,50 +266,119 @@ window.openAdminChat = function (id) {
 };
 
 function renderChatModalMessages(id) {
-  const inq = adminData.inquiries.find(x => x._id === id);
-  if (!inq) return;
+  const inq = adminData.inquiries.find(x => x._id === id); if (!inq) return;
   const box = document.getElementById('admin-chat-msgs');
   const msgs = inq.messages || [];
   box.innerHTML = msgs.length ? msgs.map(m => `
     <div class="flex ${m.sender === 'admin' ? 'justify-end' : 'justify-start'}">
       <div class="max-w-[80%] px-3 py-2 rounded-2xl text-xs ${m.sender === 'admin' ? 'bg-indigo-600 text-white rounded-br-none' : 'bg-white border text-slate-800 rounded-bl-none'}">
-        <p class="font-bold text-[10px] opacity-75">${m.sender === 'admin' ? 'You (Admin)' : esc(inq.name)}</p>
-        <p>${esc(m.text)}</p>
+        <p class="font-bold text-[10px] opacity-75">${m.sender === 'admin' ? 'You (Admin)' : esc(inq.name)}</p><p>${esc(m.text)}</p>
       </div>
     </div>
   `).join('') : `<p class="text-center text-xs text-slate-400">No messages yet.</p>`;
   box.scrollTop = box.scrollHeight;
 }
 
-document.getElementById('close-admin-chat').onclick = () => {
-  activeChatId = null;
-  document.getElementById('admin-chat-modal').classList.add('hidden');
-};
-
+document.getElementById('close-admin-chat').onclick = () => { activeChatId = null; document.getElementById('admin-chat-modal').classList.add('hidden'); };
 document.getElementById('admin-chat-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const id = document.getElementById('admin-chat-id').value;
   const input = document.getElementById('admin-chat-input');
-  const text = input.value.trim();
-  if (!text) return;
+  const text = input.value.trim(); if (!text) return;
   input.value = '';
   try {
     const updated = await apiFetch(`/api/admin/inquiries/${id}/chat`, { method: 'POST', body: JSON.stringify({ text }) });
     const idx = adminData.inquiries.findIndex(x => x._id === id);
     if (idx !== -1) adminData.inquiries[idx] = updated;
-    renderChatModalMessages(id);
-    renderInquiries();
+    renderChatModalMessages(id); renderInquiries();
   } catch (err) { showToast(err.message, true); }
 });
 
-// 2. SETTINGS
+// 2. VERIFIED STUDENTS MANAGER
+document.getElementById('student-search')?.addEventListener('input', () => renderStudentsAdmin());
+
+function renderStudentsAdmin() {
+  const q = (document.getElementById('student-search')?.value || '').toLowerCase().trim();
+  const list = (adminData.students || []).filter(s =>
+    !q || s.name.toLowerCase().includes(q) || s.phone.includes(q) || (s.studentCode || '').toLowerCase().includes(q)
+  );
+  const box = document.getElementById('students-admin-list');
+  if (!list.length) { box.innerHTML = `<p class="text-slate-500 text-sm">Koi student account nahi mila.</p>`; return; }
+
+  box.innerHTML = list.map(s => `
+    <div class="bg-white p-4 rounded-2xl border shadow-sm space-y-3">
+      <div class="flex justify-between items-start">
+        <div>
+          <span class="bg-indigo-100 text-indigo-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full">${esc(s.studentCode)}</span>
+          <h4 class="font-extrabold text-slate-900 mt-1">${esc(s.name)}</h4>
+          <p class="text-xs text-slate-500">${esc(s.phone)} • ${esc(s.course)} ${s.coachingName ? `(${esc(s.coachingName)})` : ''}</p>
+        </div>
+        <label class="inline-flex items-center gap-1.5 text-xs font-extrabold ${s.isVerified ? 'text-emerald-700' : 'text-amber-700'} bg-slate-100 px-2.5 py-1.5 rounded-lg">
+          <input type="checkbox" id="stu-ver-${s._id}" ${s.isVerified ? 'checked' : ''} class="w-4 h-4" /> Verified
+        </label>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 text-xs">
+        <div><label class="font-bold block text-[10px]">Assigned Facility</label><input type="text" id="stu-fac-${s._id}" value="${esc(s.assignedFacility || '')}" placeholder="e.g. Topper Boys Hostel" class="w-full p-2 border rounded-lg" /></div>
+        <div><label class="font-bold block text-[10px]">Room / Seat No.</label><input type="text" id="stu-room-${s._id}" value="${esc(s.roomOrSeatNo || '')}" placeholder="e.g. Room 204 / Seat L-12" class="w-full p-2 border rounded-lg" /></div>
+        <div><label class="font-bold block text-[10px]">Shift / Plan</label><input type="text" id="stu-shift-${s._id}" value="${esc(s.shiftOrPlan || '')}" placeholder="AC Room / Full Day" class="w-full p-2 border rounded-lg" /></div>
+        <div><label class="font-bold block text-[10px]">Mess Plan</label><input type="text" id="stu-mess-${s._id}" value="${esc(s.messPlan || '')}" placeholder="3 Times Veg / None" class="w-full p-2 border rounded-lg" /></div>
+        <div><label class="font-bold block text-[10px]">Monthly Fee (₹)</label><input type="number" id="stu-fee-${s._id}" value="${s.monthlyFee || 0}" class="w-full p-2 border rounded-lg" /></div>
+        <div><label class="font-bold block text-[10px]">Fee Status</label>
+          <select id="stu-feestatus-${s._id}" class="w-full p-2 border rounded-lg bg-white">
+            <option value="Paid" ${s.feeStatus === 'Paid' ? 'selected' : ''}>🟢 Paid</option>
+            <option value="Due" ${s.feeStatus === 'Due' ? 'selected' : ''}>🔴 Due</option>
+            <option value="Pending" ${s.feeStatus === 'Pending' ? 'selected' : ''}>🟡 Pending</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2 text-xs">
+        <input type="text" id="stu-valid-${s._id}" value="${esc(s.validTill || '')}" placeholder="Valid Till (e.g. 31 Jan 2027)" class="p-2 border rounded-lg" />
+        <input type="text" id="stu-note-${s._id}" value="${esc(s.adminNote || '')}" placeholder="Admin Note for ID Card" class="p-2 border rounded-lg" />
+      </div>
+      <div class="flex justify-between items-center pt-1">
+        <div class="flex gap-1.5">
+          <a href="tel:${esc(s.phone)}" class="bg-indigo-600 text-white text-xs px-2.5 py-1.5 rounded-lg font-bold"><i class="fa-solid fa-phone"></i></a>
+          <a href="https://wa.me/91${esc(s.phone)}" target="_blank" class="bg-emerald-500 text-white text-xs px-2.5 py-1.5 rounded-lg font-bold"><i class="fa-brands fa-whatsapp"></i></a>
+          <button onclick="deleteItem('/api/admin/students/${s._id}')" class="bg-red-100 text-red-600 text-xs px-2.5 py-1.5 rounded-lg font-bold"><i class="fa-solid fa-trash"></i></button>
+        </div>
+        <button onclick="saveStudentAdmin('${s._id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-4 py-2 rounded-xl shadow">Save & Verify ID</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+window.saveStudentAdmin = async function (id) {
+  try {
+    await apiFetch(`/api/admin/students/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        isVerified: document.getElementById(`stu-ver-${id}`).checked,
+        assignedFacility: document.getElementById(`stu-fac-${id}`).value.trim(),
+        roomOrSeatNo: document.getElementById(`stu-room-${id}`).value.trim(),
+        shiftOrPlan: document.getElementById(`stu-shift-${id}`).value.trim(),
+        messPlan: document.getElementById(`stu-mess-${id}`).value.trim(),
+        monthlyFee: Number(document.getElementById(`stu-fee-${id}`).value) || 0,
+        feeStatus: document.getElementById(`stu-feestatus-${id}`).value,
+        validTill: document.getElementById(`stu-valid-${id}`).value.trim(),
+        adminNote: document.getElementById(`stu-note-${id}`).value.trim()
+      })
+    });
+    showToast('✅ Student Digital ID & Fee Updated!');
+    loadAllAdminData();
+  } catch (err) { showToast(err.message, true); }
+};
+
+// 3. SETTINGS
 function fillSettingsForm() {
   const s = adminData.settings || {};
   const fields = ['upiId', 'defaultBookingAmount', 'paymentQrUrl', 'brandName', 'tagline', 'noticeBanner', 'logoUrl', 'heroTitle', 'heroSubtitle', 'ownerName', 'ownerRole', 'ownerExperience', 'ownerPhotoUrl', 'ownerBio', 'aboutVideoUrl', 'phone', 'whatsapp', 'email', 'supportHours', 'address', 'googleMapEmbedUrl'];
-  fields.forEach(f => {
-    const el = document.getElementById(`set-${f}`);
-    if (el) el.value = s[f] ?? '';
-  });
+  fields.forEach(f => { const el = document.getElementById(`set-${f}`); if (el) el.value = s[f] ?? ''; });
+
+  const dm = s.dailyMenu || {};
+  document.getElementById('set-menu-breakfast').value = dm.breakfast || '';
+  document.getElementById('set-menu-lunch').value = dm.lunch || '';
+  document.getElementById('set-menu-dinner').value = dm.dinner || '';
 
   const st = s.stats || {};
   document.getElementById('set-stat-students').value = st.studentsGuided || '1500+';
@@ -339,6 +406,11 @@ document.getElementById('settings-form').addEventListener('submit', async (e) =>
     upiId: document.getElementById('set-upiId').value.trim(),
     defaultBookingAmount: Number(document.getElementById('set-defaultBookingAmount').value) || 500,
     paymentQrUrl: document.getElementById('set-paymentQrUrl').value.trim(),
+    dailyMenu: {
+      breakfast: document.getElementById('set-menu-breakfast').value.trim(),
+      lunch: document.getElementById('set-menu-lunch').value.trim(),
+      dinner: document.getElementById('set-menu-dinner').value.trim()
+    },
     brandName: document.getElementById('set-brandName').value,
     tagline: document.getElementById('set-tagline').value,
     noticeBanner: document.getElementById('set-noticeBanner').value,
@@ -376,36 +448,25 @@ document.getElementById('settings-form').addEventListener('submit', async (e) =>
       telegramChatId: document.getElementById('set-telegramChatId').value.trim()
     }
   };
-  try {
-    await apiFetch('/api/admin/settings', { method: 'PUT', body: JSON.stringify(payload) });
-    showToast('✅ Settings save ho gayi!');
-    loadAllAdminData();
-  } catch (err) { showToast(err.message, true); }
+  try { await apiFetch('/api/admin/settings', { method: 'PUT', body: JSON.stringify(payload) }); showToast('✅ Settings saved!'); loadAllAdminData(); }
+  catch (err) { showToast(err.message, true); }
 });
 
-// 3. SERVICES
+// 4. SERVICES
 function renderServicesAdmin() {
   document.getElementById('services-admin-list').innerHTML = adminData.services.map(s => `
     <div class="bg-white p-4 rounded-2xl border flex gap-3 items-start">
       <img src="${esc(s.imageUrl || '')}" onerror="this.style.display='none'" class="w-16 h-16 rounded-xl object-cover shrink-0 bg-slate-200" />
       <div class="flex-1 min-w-0">
-        <div class="flex items-center gap-2">
-          <h4 class="font-bold text-slate-900 truncate">${esc(s.name)}</h4>
-          <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">${s.availableSeats ?? 0} / ${s.totalSeats ?? 0} Seats</span>
-        </div>
-        <p class="text-xs text-indigo-600 font-semibold">${esc(s.category)} • /${esc(s.slug || '')} • Advance ₹${s.bookingAmount || 500}</p>
-        <div class="mt-2 flex gap-2">
-          <button onclick="editService('${s._id}')" class="text-xs bg-indigo-50 text-indigo-700 px-3 py-1 rounded-lg font-bold">Edit</button>
-          <button onclick="deleteItem('/api/admin/services/${s._id}')" class="text-xs bg-red-50 text-red-600 px-3 py-1 rounded-lg font-bold">Delete</button>
-        </div>
+        <div class="flex items-center gap-2"><h4 class="font-bold truncate">${esc(s.name)}</h4><span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">${s.availableSeats ?? 0}/${s.totalSeats ?? 0}</span></div>
+        <p class="text-xs text-indigo-600 font-semibold">${esc(s.category)} • /${esc(s.slug || '')} • ₹${s.bookingAmount || 500}</p>
+        <div class="mt-2 flex gap-2"><button onclick="editService('${s._id}')" class="text-xs bg-indigo-50 text-indigo-700 px-3 py-1 rounded-lg font-bold">Edit</button><button onclick="deleteItem('/api/admin/services/${s._id}')" class="text-xs bg-red-50 text-red-600 px-3 py-1 rounded-lg font-bold">Delete</button></div>
       </div>
     </div>
   `).join('');
 }
-
 window.editService = function (id) {
-  const s = adminData.services.find(item => item._id === id);
-  if (!s) return;
+  const s = adminData.services.find(x => x._id === id); if (!s) return;
   document.getElementById('svc-id').value = s._id;
   document.getElementById('svc-name').value = s.name;
   document.getElementById('svc-slug').value = s.slug || '';
@@ -428,324 +489,123 @@ window.editService = function (id) {
   document.getElementById('svc-isActive').checked = s.isActive;
   window.scrollTo({ top: 0, behavior: 'smooth' });
 };
-
-window.resetServiceForm = function () { document.getElementById('service-form').reset(); document.getElementById('svc-id').value = ''; };
-
+window.resetServiceForm = () => { document.getElementById('service-form').reset(); document.getElementById('svc-id').value = ''; };
 document.getElementById('service-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const id = document.getElementById('svc-id').value;
   const payload = {
-    name: document.getElementById('svc-name').value,
-    slug: document.getElementById('svc-slug').value.trim(),
-    badge: document.getElementById('svc-badge').value.trim(),
-    category: document.getElementById('svc-category').value,
-    totalSeats: Number(document.getElementById('svc-totalSeats').value) || 0,
-    availableSeats: Number(document.getElementById('svc-availableSeats').value) || 0,
-    bookingAmount: Number(document.getElementById('svc-bookingAmount').value) || 500,
-    order: Number(document.getElementById('svc-order').value) || 0,
-    priceText: document.getElementById('svc-priceText').value,
-    timings: document.getElementById('svc-timings').value,
-    address: document.getElementById('svc-address').value,
-    offerText: document.getElementById('svc-offerText').value,
-    shortDesc: document.getElementById('svc-shortDesc').value,
-    fullDesc: document.getElementById('svc-fullDesc').value,
-    features: document.getElementById('svc-features').value.split(',').map(f => f.trim()).filter(Boolean),
-    imageUrl: document.getElementById('svc-imageUrl').value,
-    videoUrl: document.getElementById('svc-videoUrl').value,
-    galleryImages: document.getElementById('svc-galleryImages').value.split(/[\n,]+/).map(u => u.trim()).filter(Boolean),
-    isActive: document.getElementById('svc-isActive').checked
+    name: document.getElementById('svc-name').value, slug: document.getElementById('svc-slug').value.trim(), badge: document.getElementById('svc-badge').value.trim(), category: document.getElementById('svc-category').value,
+    totalSeats: Number(document.getElementById('svc-totalSeats').value) || 0, availableSeats: Number(document.getElementById('svc-availableSeats').value) || 0, bookingAmount: Number(document.getElementById('svc-bookingAmount').value) || 500, order: Number(document.getElementById('svc-order').value) || 0,
+    priceText: document.getElementById('svc-priceText').value, timings: document.getElementById('svc-timings').value, address: document.getElementById('svc-address').value, offerText: document.getElementById('svc-offerText').value,
+    shortDesc: document.getElementById('svc-shortDesc').value, fullDesc: document.getElementById('svc-fullDesc').value, features: document.getElementById('svc-features').value.split(',').map(f => f.trim()).filter(Boolean),
+    imageUrl: document.getElementById('svc-imageUrl').value, videoUrl: document.getElementById('svc-videoUrl').value, galleryImages: document.getElementById('svc-galleryImages').value.split(/[\n,]+/).map(u => u.trim()).filter(Boolean), isActive: document.getElementById('svc-isActive').checked
   };
-  try {
-    await apiFetch(id ? `/api/admin/services/${id}` : '/api/admin/services', { method: id ? 'PUT' : 'POST', body: JSON.stringify(payload) });
-    showToast('✅ Service saved!');
-    resetServiceForm(); loadAllAdminData();
-  } catch (err) { showToast(err.message, true); }
+  try { await apiFetch(id ? `/api/admin/services/${id}` : '/api/admin/services', { method: id ? 'PUT' : 'POST', body: JSON.stringify(payload) }); showToast('✅ Saved!'); resetServiceForm(); loadAllAdminData(); }
+  catch (err) { showToast(err.message, true); }
 });
 
-// 4. OFFERS
+// 5. OFFERS
 function renderOffersAdmin() {
   document.getElementById('offers-admin-list').innerHTML = adminData.offers.map(o => `
     <div class="bg-white p-4 rounded-2xl border space-y-1">
       <div class="flex justify-between"><h4 class="font-bold">${esc(o.title)}</h4><span class="text-xs font-bold text-emerald-700">₹${o.offerPrice} • ${o.seatsLeft} Left</span></div>
       <p class="text-xs text-slate-500">${esc(o.subtitle)}</p>
-      <div class="pt-2 flex gap-2">
-        <button onclick="editOffer('${o._id}')" class="text-xs bg-indigo-50 text-indigo-700 px-3 py-1 rounded-lg font-bold">Edit</button>
-        <button onclick="deleteItem('/api/admin/offers/${o._id}')" class="text-xs bg-red-50 text-red-600 px-3 py-1 rounded-lg font-bold">Delete</button>
-      </div>
+      <div class="pt-2 flex gap-2"><button onclick="editOffer('${o._id}')" class="text-xs bg-indigo-50 text-indigo-700 px-3 py-1 rounded-lg font-bold">Edit</button><button onclick="deleteItem('/api/admin/offers/${o._id}')" class="text-xs bg-red-50 text-red-600 px-3 py-1 rounded-lg font-bold">Delete</button></div>
     </div>
   `).join('');
 }
-
 window.editOffer = function (id) {
-  const o = adminData.offers.find(x => x._id === id);
-  if (!o) return;
-  document.getElementById('offer-id').value = o._id;
-  document.getElementById('offer-title').value = o.title;
-  document.getElementById('offer-badge').value = o.badge || '';
-  document.getElementById('offer-serviceName').value = o.serviceName || '';
-  document.getElementById('offer-subtitle').value = o.subtitle || '';
-  document.getElementById('offer-originalPrice').value = o.originalPrice || '';
-  document.getElementById('offer-price').value = o.offerPrice || 500;
-  document.getElementById('offer-seatsLeft').value = o.seatsLeft || 10;
-  document.getElementById('offer-validTill').value = o.validTill || '';
-  document.getElementById('offer-imageUrl').value = o.imageUrl || '';
-  document.getElementById('offer-isActive').checked = o.isActive;
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  const o = adminData.offers.find(x => x._id === id); if (!o) return;
+  document.getElementById('offer-id').value = o._id; document.getElementById('offer-title').value = o.title; document.getElementById('offer-badge').value = o.badge || ''; document.getElementById('offer-serviceName').value = o.serviceName || ''; document.getElementById('offer-subtitle').value = o.subtitle || ''; document.getElementById('offer-originalPrice').value = o.originalPrice || ''; document.getElementById('offer-price').value = o.offerPrice || 500; document.getElementById('offer-seatsLeft').value = o.seatsLeft || 10; document.getElementById('offer-validTill').value = o.validTill || ''; document.getElementById('offer-imageUrl').value = o.imageUrl || ''; document.getElementById('offer-isActive').checked = o.isActive; window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 window.resetOfferForm = () => { document.getElementById('offer-form').reset(); document.getElementById('offer-id').value = ''; };
-
 document.getElementById('offer-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const id = document.getElementById('offer-id').value;
-  const payload = {
-    title: document.getElementById('offer-title').value,
-    badge: document.getElementById('offer-badge').value,
-    serviceName: document.getElementById('offer-serviceName').value,
-    subtitle: document.getElementById('offer-subtitle').value,
-    originalPrice: document.getElementById('offer-originalPrice').value,
-    offerPrice: Number(document.getElementById('offer-price').value) || 500,
-    seatsLeft: Number(document.getElementById('offer-seatsLeft').value) || 10,
-    validTill: document.getElementById('offer-validTill').value,
-    imageUrl: document.getElementById('offer-imageUrl').value,
-    isActive: document.getElementById('offer-isActive').checked
-  };
-  try {
-    await apiFetch(id ? `/api/admin/offers/${id}` : '/api/admin/offers', { method: id ? 'PUT' : 'POST', body: JSON.stringify(payload) });
-    showToast('✅ Offer saved!'); resetOfferForm(); loadAllAdminData();
-  } catch (err) { showToast(err.message, true); }
+  e.preventDefault(); const id = document.getElementById('offer-id').value;
+  try { await apiFetch(id ? `/api/admin/offers/${id}` : '/api/admin/offers', { method: id ? 'PUT' : 'POST', body: JSON.stringify({ title: document.getElementById('offer-title').value, badge: document.getElementById('offer-badge').value, serviceName: document.getElementById('offer-serviceName').value, subtitle: document.getElementById('offer-subtitle').value, originalPrice: document.getElementById('offer-originalPrice').value, offerPrice: Number(document.getElementById('offer-price').value) || 500, seatsLeft: Number(document.getElementById('offer-seatsLeft').value) || 10, validTill: document.getElementById('offer-validTill').value, imageUrl: document.getElementById('offer-imageUrl').value, isActive: document.getElementById('offer-isActive').checked }) }); showToast('✅ Offer saved!'); resetOfferForm(); loadAllAdminData(); }
+  catch (err) { showToast(err.message, true); }
 });
 
-// 5. COACHING
+// 6. COACHING
 function renderCoachingAdmin() {
   document.getElementById('coaching-admin-list').innerHTML = adminData.coaching.map(c => `
     <div class="bg-white p-4 rounded-2xl border space-y-1">
       <div class="flex justify-between"><h4 class="font-bold">${esc(c.instituteName)}</h4><span class="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-bold">${esc(c.examType)}</span></div>
       <p class="text-xs text-slate-500">${esc(c.area)} • ${esc(c.feeRange)}</p>
-      <div class="pt-2 flex gap-2">
-        <button onclick="editCoaching('${c._id}')" class="text-xs bg-indigo-50 text-indigo-700 px-3 py-1 rounded-lg font-bold">Edit</button>
-        <button onclick="deleteItem('/api/admin/coaching/${c._id}')" class="text-xs bg-red-50 text-red-600 px-3 py-1 rounded-lg font-bold">Delete</button>
-      </div>
+      <div class="pt-2 flex gap-2"><button onclick="editCoaching('${c._id}')" class="text-xs bg-indigo-50 text-indigo-700 px-3 py-1 rounded-lg font-bold">Edit</button><button onclick="deleteItem('/api/admin/coaching/${c._id}')" class="text-xs bg-red-50 text-red-600 px-3 py-1 rounded-lg font-bold">Delete</button></div>
     </div>
   `).join('');
 }
-
 window.editCoaching = function (id) {
-  const c = adminData.coaching.find(item => item._id === id);
-  if (!c) return;
-  document.getElementById('coach-id').value = c._id;
-  document.getElementById('coach-name').value = c.instituteName;
-  document.getElementById('coach-exam').value = c.examType;
-  document.getElementById('coach-area').value = c.area;
-  document.getElementById('coach-fee').value = c.feeRange || '';
-  document.getElementById('coach-batch').value = c.batchInfo || '';
-  document.getElementById('coach-bookingAmount').value = c.bookingAmount || 500;
-  document.getElementById('coach-guide').value = c.admissionGuide || '';
-  document.getElementById('coach-offer').value = c.specialOffer || '';
-  document.getElementById('coach-imageUrl').value = c.imageUrl || '';
-  document.getElementById('coach-videoUrl').value = c.videoUrl || '';
-  document.getElementById('coach-isActive').checked = c.isActive;
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  const c = adminData.coaching.find(x => x._id === id); if (!c) return;
+  document.getElementById('coach-id').value = c._id; document.getElementById('coach-name').value = c.instituteName; document.getElementById('coach-exam').value = c.examType; document.getElementById('coach-area').value = c.area; document.getElementById('coach-fee').value = c.feeRange || ''; document.getElementById('coach-batch').value = c.batchInfo || ''; document.getElementById('coach-bookingAmount').value = c.bookingAmount || 500; document.getElementById('coach-guide').value = c.admissionGuide || ''; document.getElementById('coach-offer').value = c.specialOffer || ''; document.getElementById('coach-imageUrl').value = c.imageUrl || ''; document.getElementById('coach-videoUrl').value = c.videoUrl || ''; document.getElementById('coach-isActive').checked = c.isActive; window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 window.resetCoachingForm = () => { document.getElementById('coaching-form').reset(); document.getElementById('coach-id').value = ''; };
-
 document.getElementById('coaching-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const id = document.getElementById('coach-id').value;
-  const payload = {
-    instituteName: document.getElementById('coach-name').value,
-    examType: document.getElementById('coach-exam').value,
-    area: document.getElementById('coach-area').value,
-    feeRange: document.getElementById('coach-fee').value,
-    batchInfo: document.getElementById('coach-batch').value,
-    bookingAmount: Number(document.getElementById('coach-bookingAmount').value) || 500,
-    admissionGuide: document.getElementById('coach-guide').value,
-    specialOffer: document.getElementById('coach-offer').value,
-    imageUrl: document.getElementById('coach-imageUrl').value,
-    videoUrl: document.getElementById('coach-videoUrl').value,
-    isActive: document.getElementById('coach-isActive').checked
-  };
-  try {
-    await apiFetch(id ? `/api/admin/coaching/${id}` : '/api/admin/coaching', { method: id ? 'PUT' : 'POST', body: JSON.stringify(payload) });
-    showToast('✅ Coaching saved!'); resetCoachingForm(); loadAllAdminData();
-  } catch (err) { showToast(err.message, true); }
+  e.preventDefault(); const id = document.getElementById('coach-id').value;
+  try { await apiFetch(id ? `/api/admin/coaching/${id}` : '/api/admin/coaching', { method: id ? 'PUT' : 'POST', body: JSON.stringify({ instituteName: document.getElementById('coach-name').value, examType: document.getElementById('coach-exam').value, area: document.getElementById('coach-area').value, feeRange: document.getElementById('coach-fee').value, batchInfo: document.getElementById('coach-batch').value, bookingAmount: Number(document.getElementById('coach-bookingAmount').value) || 500, admissionGuide: document.getElementById('coach-guide').value, specialOffer: document.getElementById('coach-offer').value, imageUrl: document.getElementById('coach-imageUrl').value, videoUrl: document.getElementById('coach-videoUrl').value, isActive: document.getElementById('coach-isActive').checked }) }); showToast('✅ Coaching saved!'); resetCoachingForm(); loadAllAdminData(); }
+  catch (err) { showToast(err.message, true); }
 });
 
-// 6. POSTS
+// 7. POSTS
 function renderPostsAdmin() {
   document.getElementById('posts-admin-list').innerHTML = adminData.posts.map(p => `
     <div class="bg-white p-4 rounded-2xl border space-y-2">
       <div class="flex justify-between"><h4 class="font-bold">${esc(p.title)}</h4><span class="text-[10px] bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full font-bold">${esc(p.mediaType)} • ${esc(p.tag)}</span></div>
       <p class="text-xs text-slate-600 line-clamp-2">${esc(p.content)}</p>
-      <div class="flex justify-between items-center"><span class="text-xs text-rose-600 font-bold">❤️ ${p.likes || 0}</span>
-        <div class="flex gap-2">
-          <button onclick="editPost('${p._id}')" class="text-xs bg-indigo-50 text-indigo-700 px-3 py-1 rounded-lg font-bold">Edit</button>
-          <button onclick="deleteItem('/api/admin/posts/${p._id}')" class="text-xs bg-red-50 text-red-600 px-3 py-1 rounded-lg font-bold">Delete</button>
-        </div>
-      </div>
+      <div class="flex justify-between items-center"><span class="text-xs text-rose-600 font-bold">❤️ ${p.likes || 0}</span><div class="flex gap-2"><button onclick="editPost('${p._id}')" class="text-xs bg-indigo-50 text-indigo-700 px-3 py-1 rounded-lg font-bold">Edit</button><button onclick="deleteItem('/api/admin/posts/${p._id}')" class="text-xs bg-red-50 text-red-600 px-3 py-1 rounded-lg font-bold">Delete</button></div></div>
     </div>
   `).join('');
 }
-
 window.editPost = function (id) {
-  const p = adminData.posts.find(x => x._id === id);
-  if (!p) return;
-  document.getElementById('post-id').value = p._id;
-  document.getElementById('post-title').value = p.title;
-  document.getElementById('post-tag').value = p.tag || 'Update';
-  document.getElementById('post-mediaType').value = p.mediaType || 'image';
-  document.getElementById('post-content').value = p.content;
-  document.getElementById('post-mediaUrl').value = p.mediaUrl || '';
-  document.getElementById('post-isActive').checked = p.isActive;
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  const p = adminData.posts.find(x => x._id === id); if (!p) return;
+  document.getElementById('post-id').value = p._id; document.getElementById('post-title').value = p.title; document.getElementById('post-tag').value = p.tag || 'Update'; document.getElementById('post-mediaType').value = p.mediaType || 'image'; document.getElementById('post-content').value = p.content; document.getElementById('post-mediaUrl').value = p.mediaUrl || ''; document.getElementById('post-isActive').checked = p.isActive; window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 window.resetPostForm = () => { document.getElementById('post-form').reset(); document.getElementById('post-id').value = ''; };
-
 document.getElementById('post-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const id = document.getElementById('post-id').value;
-  const payload = {
-    title: document.getElementById('post-title').value,
-    tag: document.getElementById('post-tag').value,
-    mediaType: document.getElementById('post-mediaType').value,
-    content: document.getElementById('post-content').value,
-    mediaUrl: document.getElementById('post-mediaUrl').value,
-    isActive: document.getElementById('post-isActive').checked
-  };
-  try {
-    await apiFetch(id ? `/api/admin/posts/${id}` : '/api/admin/posts', { method: id ? 'PUT' : 'POST', body: JSON.stringify(payload) });
-    showToast('✅ Post published!'); resetPostForm(); loadAllAdminData();
-  } catch (err) { showToast(err.message, true); }
+  e.preventDefault(); const id = document.getElementById('post-id').value;
+  try { await apiFetch(id ? `/api/admin/posts/${id}` : '/api/admin/posts', { method: id ? 'PUT' : 'POST', body: JSON.stringify({ title: document.getElementById('post-title').value, tag: document.getElementById('post-tag').value, mediaType: document.getElementById('post-mediaType').value, content: document.getElementById('post-content').value, mediaUrl: document.getElementById('post-mediaUrl').value, isActive: document.getElementById('post-isActive').checked }) }); showToast('✅ Post published!'); resetPostForm(); loadAllAdminData(); }
+  catch (err) { showToast(err.message, true); }
 });
 
-// 7. GALLERY
+// 8. GALLERY, 9. REVIEWS, 10. FAQS, 11. SECURITY
 function renderGalleryAdmin() {
-  document.getElementById('gallery-admin-list').innerHTML = adminData.gallery.map(g => `
-    <div class="bg-white rounded-xl border overflow-hidden shadow-sm">
-      <img src="${esc(g.imageUrl)}" onerror="this.style.display='none'" class="w-full h-32 object-cover bg-slate-100" />
-      <div class="p-2 flex items-center justify-between gap-1">
-        <div class="min-w-0"><p class="text-xs font-bold truncate">${esc(g.title)}</p><p class="text-[10px] text-slate-500">${esc(g.category)}</p></div>
-        <button onclick="deleteItem('/api/admin/gallery/${g._id}')" class="text-red-600 text-xs px-2 py-1"><i class="fa-solid fa-trash"></i></button>
-      </div>
-    </div>
-  `).join('');
+  document.getElementById('gallery-admin-list').innerHTML = adminData.gallery.map(g => `<div class="bg-white rounded-xl border overflow-hidden shadow-sm"><img src="${esc(g.imageUrl)}" onerror="this.style.display='none'" class="w-full h-32 object-cover bg-slate-100" /><div class="p-2 flex justify-between items-center"><div class="min-w-0"><p class="text-xs font-bold truncate">${esc(g.title)}</p><p class="text-[10px] text-slate-500">${esc(g.category)}</p></div><button onclick="deleteItem('/api/admin/gallery/${g._id}')" class="text-red-600 text-xs px-2 py-1"><i class="fa-solid fa-trash"></i></button></div></div>`).join('');
 }
-
 document.getElementById('gallery-form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  try {
-    await apiFetch('/api/admin/gallery', {
-      method: 'POST',
-      body: JSON.stringify({
-        title: document.getElementById('gal-title').value,
-        category: document.getElementById('gal-category').value,
-        description: document.getElementById('gal-description').value,
-        imageUrl: document.getElementById('gal-imageUrl').value
-      })
-    });
-    showToast('✅ Photo added!'); e.target.reset(); loadAllAdminData();
-  } catch (err) { showToast(err.message, true); }
+  try { await apiFetch('/api/admin/gallery', { method: 'POST', body: JSON.stringify({ title: document.getElementById('gal-title').value, category: document.getElementById('gal-category').value, description: document.getElementById('gal-description').value, imageUrl: document.getElementById('gal-imageUrl').value }) }); showToast('✅ Photo added!'); e.target.reset(); loadAllAdminData(); }
+  catch (err) { showToast(err.message, true); }
 });
 
-// 8. REVIEWS
 function renderReviewsAdmin() {
-  document.getElementById('reviews-admin-list').innerHTML = adminData.reviews.map(r => `
-    <div class="bg-white p-4 rounded-2xl border space-y-1">
-      <div class="flex justify-between"><h4 class="font-bold text-sm">${esc(r.studentName)} <span class="text-amber-500">${'★'.repeat(r.rating || 5)}</span></h4><span class="text-[10px] text-slate-500">${esc(r.tag)}</span></div>
-      <p class="text-xs text-slate-600">"${esc(r.comment)}"</p>
-      <div class="pt-2 flex gap-2">
-        <button onclick="editReview('${r._id}')" class="text-xs bg-indigo-50 text-indigo-700 px-3 py-1 rounded-lg font-bold">Edit</button>
-        <button onclick="deleteItem('/api/admin/reviews/${r._id}')" class="text-xs bg-red-50 text-red-600 px-3 py-1 rounded-lg font-bold">Delete</button>
-      </div>
-    </div>
-  `).join('');
+  document.getElementById('reviews-admin-list').innerHTML = adminData.reviews.map(r => `<div class="bg-white p-4 rounded-2xl border space-y-1"><div class="flex justify-between"><h4 class="font-bold text-sm">${esc(r.studentName)} <span class="text-amber-500">${'★'.repeat(r.rating || 5)}</span></h4><span class="text-[10px] text-slate-500">${esc(r.tag)}</span></div><p class="text-xs text-slate-600">"${esc(r.comment)}"</p><div class="pt-2 flex gap-2"><button onclick="editReview('${r._id}')" class="text-xs bg-indigo-50 text-indigo-700 px-3 py-1 rounded-lg font-bold">Edit</button><button onclick="deleteItem('/api/admin/reviews/${r._id}')" class="text-xs bg-red-50 text-red-600 px-3 py-1 rounded-lg font-bold">Delete</button></div></div>`).join('');
 }
-
-window.editReview = function (id) {
-  const r = adminData.reviews.find(x => x._id === id);
-  if (!r) return;
-  document.getElementById('rev-id').value = r._id;
-  document.getElementById('rev-name').value = r.studentName;
-  document.getElementById('rev-tag').value = r.tag || '';
-  document.getElementById('rev-rating').value = r.rating || 5;
-  document.getElementById('rev-comment').value = r.comment;
-  document.getElementById('rev-photoUrl').value = r.photoUrl || '';
-  document.getElementById('rev-isActive').checked = r.isActive;
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-};
+window.editReview = (id) => { const r = adminData.reviews.find(x => x._id === id); if (!r) return; document.getElementById('rev-id').value = r._id; document.getElementById('rev-name').value = r.studentName; document.getElementById('rev-tag').value = r.tag || ''; document.getElementById('rev-rating').value = r.rating || 5; document.getElementById('rev-comment').value = r.comment; document.getElementById('rev-photoUrl').value = r.photoUrl || ''; document.getElementById('rev-isActive').checked = r.isActive; window.scrollTo({ top: 0, behavior: 'smooth' }); };
 window.resetReviewForm = () => { document.getElementById('review-form').reset(); document.getElementById('rev-id').value = ''; };
-
 document.getElementById('review-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const id = document.getElementById('rev-id').value;
-  const payload = {
-    studentName: document.getElementById('rev-name').value,
-    tag: document.getElementById('rev-tag').value,
-    rating: Number(document.getElementById('rev-rating').value) || 5,
-    comment: document.getElementById('rev-comment').value,
-    photoUrl: document.getElementById('rev-photoUrl').value,
-    isActive: document.getElementById('rev-isActive').checked
-  };
-  try {
-    await apiFetch(id ? `/api/admin/reviews/${id}` : '/api/admin/reviews', { method: id ? 'PUT' : 'POST', body: JSON.stringify(payload) });
-    showToast('✅ Review saved!'); resetReviewForm(); loadAllAdminData();
-  } catch (err) { showToast(err.message, true); }
+  e.preventDefault(); const id = document.getElementById('rev-id').value;
+  try { await apiFetch(id ? `/api/admin/reviews/${id}` : '/api/admin/reviews', { method: id ? 'PUT' : 'POST', body: JSON.stringify({ studentName: document.getElementById('rev-name').value, tag: document.getElementById('rev-tag').value, rating: Number(document.getElementById('rev-rating').value) || 5, comment: document.getElementById('rev-comment').value, photoUrl: document.getElementById('rev-photoUrl').value, isActive: document.getElementById('rev-isActive').checked }) }); showToast('✅ Review saved!'); resetReviewForm(); loadAllAdminData(); }
+  catch (err) { showToast(err.message, true); }
 });
 
-// 9. FAQS
 function renderFaqsAdmin() {
-  document.getElementById('faqs-admin-list').innerHTML = adminData.faqs.map(f => `
-    <div class="bg-white p-4 rounded-xl border flex justify-between items-start gap-3">
-      <div><h4 class="font-bold text-sm">${esc(f.question)}</h4><p class="text-xs text-slate-600 mt-1">${esc(f.answer)}</p></div>
-      <div class="flex gap-1.5 shrink-0">
-        <button onclick="editFaq('${f._id}')" class="text-xs bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded-lg font-bold">Edit</button>
-        <button onclick="deleteItem('/api/admin/faqs/${f._id}')" class="text-xs bg-red-50 text-red-600 px-2.5 py-1 rounded-lg font-bold">Delete</button>
-      </div>
-    </div>
-  `).join('');
+  document.getElementById('faqs-admin-list').innerHTML = adminData.faqs.map(f => `<div class="bg-white p-4 rounded-xl border flex justify-between items-start gap-3"><div><h4 class="font-bold text-sm">${esc(f.question)}</h4><p class="text-xs text-slate-600 mt-1">${esc(f.answer)}</p></div><div class="flex gap-1.5 shrink-0"><button onclick="editFaq('${f._id}')" class="text-xs bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded-lg font-bold">Edit</button><button onclick="deleteItem('/api/admin/faqs/${f._id}')" class="text-xs bg-red-50 text-red-600 px-2.5 py-1 rounded-lg font-bold">Delete</button></div></div>`).join('');
 }
-
-window.editFaq = function (id) {
-  const f = adminData.faqs.find(x => x._id === id);
-  if (!f) return;
-  document.getElementById('faq-id').value = f._id;
-  document.getElementById('faq-question').value = f.question;
-  document.getElementById('faq-answer').value = f.answer;
-  document.getElementById('faq-order').value = f.order || 0;
-};
+window.editFaq = (id) => { const f = adminData.faqs.find(x => x._id === id); if (!f) return; document.getElementById('faq-id').value = f._id; document.getElementById('faq-question').value = f.question; document.getElementById('faq-answer').value = f.answer; document.getElementById('faq-order').value = f.order || 0; };
 window.resetFaqForm = () => { document.getElementById('faq-form').reset(); document.getElementById('faq-id').value = ''; };
-
 document.getElementById('faq-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const id = document.getElementById('faq-id').value;
-  try {
-    await apiFetch(id ? `/api/admin/faqs/${id}` : '/api/admin/faqs', {
-      method: id ? 'PUT' : 'POST',
-      body: JSON.stringify({
-        question: document.getElementById('faq-question').value,
-        answer: document.getElementById('faq-answer').value,
-        order: Number(document.getElementById('faq-order').value) || 0
-      })
-    });
-    showToast('✅ FAQ saved!'); resetFaqForm(); loadAllAdminData();
-  } catch (err) { showToast(err.message, true); }
+  e.preventDefault(); const id = document.getElementById('faq-id').value;
+  try { await apiFetch(id ? `/api/admin/faqs/${id}` : '/api/admin/faqs', { method: id ? 'PUT' : 'POST', body: JSON.stringify({ question: document.getElementById('faq-question').value, answer: document.getElementById('faq-answer').value, order: Number(document.getElementById('faq-order').value) || 0 }) }); showToast('✅ FAQ saved!'); resetFaqForm(); loadAllAdminData(); }
+  catch (err) { showToast(err.message, true); }
 });
 
-// 10. SECURITY
 document.getElementById('security-form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  try {
-    await apiFetch('/api/admin/change-password', {
-      method: 'POST',
-      body: JSON.stringify({
-        newEmail: document.getElementById('sec-email').value.trim(),
-        newPassword: document.getElementById('sec-password').value
-      })
-    });
-    showToast('✅ Login details updated!'); e.target.reset();
-  } catch (err) { showToast(err.message, true); }
+  try { await apiFetch('/api/admin/change-password', { method: 'POST', body: JSON.stringify({ newEmail: document.getElementById('sec-email').value.trim(), newPassword: document.getElementById('sec-password').value }) }); showToast('✅ Login updated!'); e.target.reset(); }
+  catch (err) { showToast(err.message, true); }
 });
 
-window.deleteItem = async function (url) {
+window.deleteItem = async (url) => {
   if (!confirm('Delete karna chahte hain?')) return;
   try { await apiFetch(url, { method: 'DELETE' }); showToast('Deleted!'); loadAllAdminData(); }
   catch (err) { showToast(err.message, true); }
