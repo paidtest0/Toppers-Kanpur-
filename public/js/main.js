@@ -1,25 +1,14 @@
-let siteData = {
-  settings: {},
-  services: [],
-  coaching: [],
-  gallery: [],
-  faqs: [],
-  reviews: [],
-  posts: []
-};
-
+let siteData = { settings: {}, services: [], coaching: [], gallery: [], faqs: [], reviews: [], posts: [], offers: [] };
 let currentServiceCategory = 'All';
 let currentGalleryList = [];
 let currentLightboxIndex = 0;
-let modalImages = [];
-let modalImageIndex = 0;
+let sdImages = [];
+let sdImageIndex = 0;
+let trackPollTimer = null;
+let activeTrackQuery = '';
 
 const FALLBACK_IMG = 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=800&q=80';
-
-const esc = (str = '') => String(str)
-  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-
+const esc = (str = '') => String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const cleanPhone = (num = '') => String(num).replace(/\D/g, '');
 
 function fixImg(url = '') {
@@ -33,13 +22,21 @@ function fixImg(url = '') {
   return val;
 }
 
-// Mobile menu toggle
+function renderVideoHtml(url = '') {
+  const val = String(url || '').trim();
+  if (!val) return '';
+  if (val.includes('youtube.com/embed') || val.includes('drive.google.com')) {
+    return `<iframe src="${esc(val)}" class="w-full h-full border-0" allowfullscreen></iframe>`;
+  }
+  return `<video src="${esc(val)}" controls playsinline class="w-full h-full object-cover"></video>`;
+}
+
 document.getElementById('mobile-menu-btn').addEventListener('click', () => {
   document.getElementById('mobile-menu').classList.toggle('hidden');
 });
 document.getElementById('footer-year').textContent = new Date().getFullYear();
 
-// Smart Clean URL Router
+// ==================== MULTI-PAGE ROUTER ====================
 window.routeNav = function (e, path) {
   if (e) e.preventDefault();
   document.getElementById('mobile-menu').classList.add('hidden');
@@ -51,62 +48,79 @@ window.routeNav = function (e, path) {
 
 window.addEventListener('popstate', () => handleRoute(window.location.pathname));
 
+function showView(viewId) {
+  document.querySelectorAll('.page-view').forEach(v => v.classList.add('hidden'));
+  document.getElementById(viewId)?.classList.remove('hidden');
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  if (viewId !== 'view-track' && trackPollTimer) {
+    clearInterval(trackPollTimer);
+    trackPollTimer = null;
+  }
+}
+
 function handleRoute(rawPath = '/') {
   const p = rawPath.toLowerCase().replace(/^\/+|\/+$/g, '');
-  if (!p) {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    return;
-  }
 
-  // Direct service slug match (e.g. /boys-hostel, /girls-hostel, /library, /restaurant, /bhojnalaya)
+  // Highlight active desktop nav
+  document.querySelectorAll('.nav-item').forEach(el => {
+    const match = el.dataset.nav === '/' + p || (p === '' && el.dataset.nav === '/');
+    el.classList.toggle('text-indigo-600', match);
+  });
+
+  if (!p) { showView('view-home'); return; }
+
+  // Direct service page (/boys-hostel, /girls-hostel, /library, /restaurant, /bhojnalaya)
   const matchedService = (siteData.services || []).find(s =>
     (s.slug && s.slug.toLowerCase() === p) ||
     s.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').includes(p)
   );
   if (matchedService) {
-    document.getElementById('services')?.scrollIntoView({ behavior: 'smooth' });
-    openServiceModal(matchedService._id);
+    openServiceDetailPage(matchedService);
     return;
   }
 
-  const routeMap = {
-    services: 'services',
-    hostel: 'services',
-    hostels: 'services',
-    coaching: 'coaching',
-    neet: 'coaching',
-    iit: 'coaching',
-    updates: 'updates',
-    feed: 'updates',
-    about: 'owner',
-    owner: 'owner',
-    profile: 'owner',
-    gallery: 'gallery',
-    photos: 'gallery',
-    reviews: 'reviews',
-    faq: 'faq',
-    contact: 'contact',
-    address: 'contact',
-    support: 'contact',
-    help: 'contact'
+  const map = {
+    services: 'view-services',
+    hostel: 'view-services',
+    hostels: 'view-services',
+    coaching: 'view-coaching',
+    neet: 'view-coaching',
+    iit: 'view-coaching',
+    offers: 'view-offers',
+    gallery: 'view-gallery',
+    photos: 'view-gallery',
+    updates: 'view-updates',
+    feed: 'view-updates',
+    track: 'view-track',
+    chat: 'view-track',
+    profile: 'view-profile',
+    about: 'view-profile',
+    owner: 'view-profile',
+    contact: 'view-contact',
+    address: 'view-contact',
+    faq: 'view-contact',
+    support: 'view-contact',
+    help: 'view-contact'
   };
 
-  if (p === 'support' || p === 'help') {
-    const typeSel = document.getElementById('inq-type');
-    if (typeSel) typeSel.value = 'Support';
-  }
+  const viewId = map[p] || 'view-home';
+  showView(viewId);
 
-  const targetId = routeMap[p];
-  if (targetId) {
-    document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth' });
+  if (p === 'support' || p === 'help') {
+    const sel = document.getElementById('inq-type');
+    if (sel) sel.value = 'Support';
+  }
+  if (viewId === 'view-track') {
+    renderRecentTokens();
+    if (activeTrackQuery) searchToken(activeTrackQuery, true);
   }
 }
 
-// Initial Data Load
+// ==================== LOAD WEBSITE DATA ====================
 async function loadWebsite() {
   const loaderTimer = setTimeout(() => {
     const msg = document.getElementById('loader-msg');
-    if (msg) msg.textContent = 'Free server wake up ho raha hai, bas 15-30 second wait karein...';
+    if (msg) msg.textContent = 'Server wake up ho raha hai, bas 15-30 second wait karein...';
   }, 3500);
 
   try {
@@ -114,17 +128,20 @@ async function loadWebsite() {
     if (!res.ok) throw new Error('Network error');
     siteData = await res.json();
     renderSettings();
+    renderHomeSections();
     renderServices();
     renderCoaching('All');
-    renderPosts();
+    renderOffers();
+    renderAutoGallery();
     renderGallery('All');
+    renderPosts();
     renderReviews();
     renderFAQs();
     populateInquiryServices();
     handleRoute(window.location.pathname);
   } catch (err) {
     console.error(err);
-    document.getElementById('loader-msg').innerHTML = 'Load karne me dikkat aayi. <button onclick="location.reload()" class="underline text-indigo-600 font-bold">Retry Karein</button>';
+    document.getElementById('loader-msg').innerHTML = 'Load karne me error. <button onclick="location.reload()" class="underline text-indigo-600 font-bold">Retry</button>';
     return;
   } finally {
     clearTimeout(loaderTimer);
@@ -143,15 +160,14 @@ function renderSettings() {
   document.getElementById('nav-tagline').textContent = s.tagline || 'Kanpur Student Hub';
 
   if (s.noticeBanner) {
-    document.getElementById('notice-text').textContent = s.noticeBanner;
+    document.getElementById('notice-track').textContent = `${s.noticeBanner}   •   ${s.noticeBanner}`;
     document.getElementById('notice-bar').classList.remove('hidden');
   } else {
     document.getElementById('notice-bar').classList.add('hidden');
   }
 
   if (s.logoUrl) {
-    const logoSrc = fixImg(s.logoUrl);
-    document.getElementById('nav-logo-box').innerHTML = `<img src="${esc(logoSrc)}" onerror="this.style.display='none'" alt="Logo" class="w-full h-full object-cover" />`;
+    document.getElementById('nav-logo-box').innerHTML = `<img src="${esc(fixImg(s.logoUrl))}" onerror="this.style.display='none'" class="w-full h-full object-cover" />`;
     document.getElementById('nav-logo-box').classList.remove('bg-indigo-600');
   }
 
@@ -169,11 +185,10 @@ function renderSettings() {
   document.getElementById('owner-exp').textContent = s.ownerExperience || '';
   document.getElementById('owner-bio').textContent = s.ownerBio || '';
   if (s.ownerPhotoUrl) {
-    document.getElementById('owner-photo-box').innerHTML = `<img src="${esc(fixImg(s.ownerPhotoUrl))}" onerror="this.src='${FALLBACK_IMG}'" alt="Owner" class="w-full h-full object-cover" />`;
+    document.getElementById('owner-photo-box').innerHTML = `<img src="${esc(fixImg(s.ownerPhotoUrl))}" onerror="this.src='${FALLBACK_IMG}'" class="w-full h-full object-cover" />`;
   }
-
   if (s.aboutVideoUrl) {
-    document.getElementById('about-video-iframe').src = s.aboutVideoUrl;
+    document.getElementById('about-video-container').innerHTML = renderVideoHtml(s.aboutVideoUrl);
     document.getElementById('video-tour-box').classList.remove('hidden');
   }
 
@@ -184,12 +199,8 @@ function renderSettings() {
   document.getElementById('google-map').src = s.googleMapEmbedUrl || 'https://www.google.com/maps?q=Kakadeo+Kanpur&output=embed';
 
   const waUrl = `https://wa.me/${waNum}?text=${encodeURIComponent('Hello TOPPER Kanpur, mujhe jankari chahiye.')}`;
-  ['nav-call-btn', 'owner-call-btn', 'float-call'].forEach(id => {
-    document.getElementById(id).href = `tel:${phoneStr.replace(/\s+/g, '')}`;
-  });
-  ['owner-wa-btn', 'float-wa'].forEach(id => {
-    document.getElementById(id).href = waUrl;
-  });
+  ['nav-call-btn', 'owner-call-btn', 'float-call'].forEach(id => document.getElementById(id).href = `tel:${phoneStr.replace(/\s+/g, '')}`);
+  ['owner-wa-btn', 'float-wa'].forEach(id => document.getElementById(id).href = waUrl);
 
   const socials = s.socialLinks || {};
   const socialMap = [
@@ -200,136 +211,279 @@ function renderSettings() {
   ];
   document.getElementById('social-links').innerHTML = socialMap
     .filter(item => socials[item.key])
-    .map(item => `
-      <a href="${esc(socials[item.key])}" target="_blank" class="w-10 h-10 rounded-xl ${item.color} text-white flex items-center justify-center hover:opacity-90 transition">
-        <i class="fa-brands ${item.icon} text-lg"></i>
-      </a>
-    `).join('');
+    .map(item => `<a href="${esc(socials[item.key])}" target="_blank" class="w-10 h-10 rounded-xl ${item.color} text-white flex items-center justify-center"><i class="fa-brands ${item.icon} text-lg"></i></a>`).join('');
 }
 
-function renderServices() {
-  const query = (document.getElementById('service-search')?.value || '').toLowerCase().trim();
-  const grid = document.getElementById('services-grid');
-  const list = (siteData.services || []).filter(s => {
-    const matchCat = currentServiceCategory === 'All' || s.category === currentServiceCategory;
-    const matchSearch = !query ||
-      s.name.toLowerCase().includes(query) ||
-      (s.shortDesc || '').toLowerCase().includes(query) ||
-      (s.address || '').toLowerCase().includes(query) ||
-      (s.features || []).some(f => f.toLowerCase().includes(query));
-    return matchCat && matchSearch;
-  });
-
-  if (!list.length) {
-    grid.innerHTML = `<p class="col-span-full text-center text-slate-500 py-8">Koi matching service nahi mili.</p>`;
-    return;
-  }
-
-  grid.innerHTML = list.map(s => `
+// ==================== HOME & SERVICES ====================
+function serviceCardHtml(s) {
+  const seats = s.availableSeats ?? 0;
+  const slugPath = '/' + (s.slug || s.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'));
+  return `
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-xl transition overflow-hidden flex flex-col">
-      <div class="relative h-48 bg-slate-200">
-        <img src="${esc(fixImg(s.imageUrl))}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'" alt="${esc(s.name)}" class="w-full h-full object-cover" />
-        <span class="absolute top-3 left-3 bg-indigo-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow">${esc(s.category)}</span>
-        ${s.badge ? `<span class="absolute top-3 right-3 bg-amber-400 text-slate-900 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full shadow">${esc(s.badge)}</span>` : ''}
+      <div class="relative h-48 bg-slate-200 cursor-pointer" onclick="routeNav(event, '${esc(slugPath)}')">
+        <img src="${esc(fixImg(s.imageUrl))}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'" class="w-full h-full object-cover" />
+        <span class="absolute top-3 left-3 bg-indigo-600 text-white text-xs font-bold px-3 py-1 rounded-full">${esc(s.category)}</span>
+        <span class="absolute top-3 right-3 text-[11px] font-extrabold px-2.5 py-1 rounded-full ${seats > 0 ? 'bg-emerald-500 text-white' : 'bg-rose-600 text-white'}">
+          ${seats > 0 ? `🟢 ${seats} Seats Left` : '🔴 Full'}
+        </span>
         ${s.priceText ? `<span class="absolute bottom-3 right-3 bg-slate-900/85 text-amber-300 text-xs font-bold px-3 py-1 rounded-lg">${esc(s.priceText)}</span>` : ''}
       </div>
       <div class="p-5 flex-1 flex flex-col">
-        <h3 class="text-xl font-extrabold text-slate-900">${esc(s.name)}</h3>
+        <h3 class="text-xl font-extrabold text-slate-900 cursor-pointer hover:text-indigo-600" onclick="routeNav(event, '${esc(slugPath)}')">${esc(s.name)}</h3>
         <p class="text-slate-600 text-sm mt-2 line-clamp-2">${esc(s.shortDesc)}</p>
-        ${s.address ? `<p class="text-xs text-slate-500 mt-3"><i class="fa-solid fa-location-dot text-indigo-500 mr-1"></i> ${esc(s.address)}</p>` : ''}
-        <div class="mt-3 flex flex-wrap gap-1.5">
-          ${(s.features || []).slice(0, 3).map(f => `<span class="text-[11px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md font-medium">${esc(f)}</span>`).join('')}
-        </div>
+        ${s.offerText ? `<p class="text-xs font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg mt-2">🎁 ${esc(s.offerText)}</p>` : ''}
         <div class="mt-auto pt-4 flex gap-2">
-          <button onclick="openServiceModal('${s._id}')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2.5 rounded-xl text-xs transition">Details Dekhein</button>
-          <button onclick="inquireFor('${esc(s.name)}')" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-xs transition">Book / Inquiry</button>
+          <button onclick="routeNav(event, '${esc(slugPath)}')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2.5 rounded-xl text-xs">Page Kholen</button>
+          <button onclick="openBookingForService('${s._id}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs">Book Seat</button>
         </div>
       </div>
     </div>
-  `).join('');
+  `;
+}
+
+function renderHomeSections() {
+  document.getElementById('home-services-grid').innerHTML = (siteData.services || []).slice(0, 6).map(serviceCardHtml).join('');
+  document.getElementById('home-offers-grid').innerHTML = (siteData.offers || []).slice(0, 2).map(offerCardHtml).join('') || `<p class="text-sm text-slate-500">Abhi koi offer active nahi hai.</p>`;
+}
+
+function renderServices() {
+  const q = (document.getElementById('service-search')?.value || '').toLowerCase().trim();
+  const list = (siteData.services || []).filter(s =>
+    (currentServiceCategory === 'All' || s.category === currentServiceCategory) &&
+    (!q || s.name.toLowerCase().includes(q) || (s.shortDesc || '').toLowerCase().includes(q))
+  );
+  document.getElementById('services-grid').innerHTML = list.length ? list.map(serviceCardHtml).join('') : `<p class="col-span-full text-center text-slate-500 py-8">Koi service nahi mili.</p>`;
 }
 
 document.getElementById('service-search')?.addEventListener('input', renderServices);
 document.querySelectorAll('.service-filter-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     currentServiceCategory = btn.dataset.cat;
-    document.querySelectorAll('.service-filter-btn').forEach(b => {
-      b.className = 'service-filter-btn px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap bg-white text-slate-700 border border-slate-200';
-    });
+    document.querySelectorAll('.service-filter-btn').forEach(b => b.className = 'service-filter-btn px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap bg-white text-slate-700 border');
     btn.className = 'service-filter-btn px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap bg-indigo-600 text-white shadow';
     renderServices();
   });
 });
 
-function renderCoaching(examType) {
-  const grid = document.getElementById('coaching-grid');
-  const list = (siteData.coaching || []).filter(c => examType === 'All' || c.examType === examType);
-  if (!list.length) {
-    grid.innerHTML = `<p class="col-span-full text-center text-slate-500 py-8">Is exam category me abhi koi coaching guide nahi hai.</p>`;
-    return;
+// ==================== DEDICATED SERVICE PAGE ====================
+function setSdImage(idx) {
+  if (!sdImages.length) return;
+  sdImageIndex = (idx + sdImages.length) % sdImages.length;
+  document.getElementById('sd-img').src = fixImg(sdImages[sdImageIndex]);
+}
+
+function openServiceDetailPage(s) {
+  showView('view-service-detail');
+  const waNum = cleanPhone(siteData.settings?.whatsapp || siteData.settings?.phone || '919876543210');
+
+  sdImages = [...new Set([s.imageUrl, ...(s.galleryImages || [])].filter(Boolean))];
+  if (!sdImages.length) sdImages = [FALLBACK_IMG];
+  setSdImage(0);
+
+  const multi = sdImages.length > 1;
+  document.getElementById('sd-prev-img').classList.toggle('hidden', !multi);
+  document.getElementById('sd-next-img').classList.toggle('hidden', !multi);
+  const thumbs = document.getElementById('sd-thumbs');
+  if (multi) {
+    thumbs.innerHTML = sdImages.map((img, i) => `<img src="${esc(fixImg(img))}" onclick="setSdImage(${i})" class="w-16 h-12 rounded-lg object-cover cursor-pointer border-2 border-white hover:border-indigo-600 shrink-0" />`).join('');
+    thumbs.classList.remove('hidden');
+  } else thumbs.classList.add('hidden');
+
+  document.getElementById('sd-cat').textContent = s.category;
+  const badgeEl = document.getElementById('sd-badge');
+  if (s.badge) { badgeEl.textContent = s.badge; badgeEl.classList.remove('hidden'); } else badgeEl.classList.add('hidden');
+
+  const seats = s.availableSeats ?? 0;
+  const seatsEl = document.getElementById('sd-seats-badge');
+  seatsEl.textContent = seats > 0 ? `🟢 ${seats} / ${s.totalSeats || seats} Seats Available` : '🔴 Currently Full';
+  seatsEl.className = `text-xs font-extrabold px-3 py-1.5 rounded-full ${seats > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`;
+
+  document.getElementById('sd-title').textContent = s.name;
+  document.getElementById('sd-price').textContent = s.priceText || '';
+  const offerEl = document.getElementById('sd-offer');
+  if (s.offerText) { offerEl.textContent = '🎁 Special Offer: ' + s.offerText; offerEl.classList.remove('hidden'); } else offerEl.classList.add('hidden');
+
+  document.getElementById('sd-desc').textContent = s.fullDesc || s.shortDesc;
+  document.getElementById('sd-meta').innerHTML = `
+    <div><strong>📍 Address:</strong> ${esc(s.address || 'Kakadeo, Kanpur')}</div>
+    <div><strong>⏰ Timings:</strong> ${esc(s.timings || 'Open Daily')}</div>
+    <div><strong>💳 Booking Advance:</strong> ₹${s.bookingAmount || siteData.settings?.defaultBookingAmount || 500}</div>
+  `;
+  document.getElementById('sd-features').innerHTML = (s.features || []).map(f => `<span class="text-xs bg-indigo-50 text-indigo-700 font-bold px-3 py-1.5 rounded-xl">✓ ${esc(f)}</span>`).join('');
+
+  const vidBox = document.getElementById('sd-video-box');
+  if (s.videoUrl) {
+    vidBox.innerHTML = renderVideoHtml(s.videoUrl);
+    vidBox.classList.remove('hidden');
+  } else {
+    vidBox.innerHTML = '';
+    vidBox.classList.add('hidden');
   }
-  grid.innerHTML = list.map(c => `
-    <div class="bg-white rounded-2xl border border-indigo-100 shadow-sm hover:shadow-lg transition overflow-hidden flex flex-col sm:flex-row">
-      <div class="sm:w-2/5 h-48 sm:h-auto bg-slate-200 shrink-0">
-        <img src="${esc(fixImg(c.imageUrl))}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'" alt="${esc(c.instituteName)}" class="w-full h-full object-cover" />
-      </div>
+
+  document.getElementById('sd-book-btn').onclick = () => openBookingForService(s._id);
+  document.getElementById('sd-inq-btn').onclick = () => inquireFor(s.name);
+  document.getElementById('sd-wa-btn').href = `https://wa.me/${waNum}?text=${encodeURIComponent(`Hello TOPPER, mujhe ${s.name} ki seat book karni hai.`)}`;
+  document.getElementById('sd-share-btn').onclick = () => shareText(`${s.name} - ${s.priceText || ''}`);
+}
+
+window.setSdImage = setSdImage;
+document.getElementById('sd-prev-img').onclick = () => setSdImage(sdImageIndex - 1);
+document.getElementById('sd-next-img').onclick = () => setSdImage(sdImageIndex + 1);
+
+// ==================== OFFERS & COACHING ====================
+function offerCardHtml(o) {
+  return `
+    <div class="bg-white rounded-2xl border-2 border-amber-200 shadow-sm overflow-hidden flex flex-col sm:flex-row">
+      <img src="${esc(fixImg(o.imageUrl))}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'" class="sm:w-2/5 h-44 sm:h-auto object-cover bg-slate-200" />
       <div class="p-5 flex-1 flex flex-col">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">${esc(c.examType)}</span>
-          <span class="text-xs text-slate-500"><i class="fa-solid fa-location-dot mr-1"></i>${esc(c.area)}</span>
+        <div class="flex justify-between items-center gap-2">
+          <span class="bg-rose-100 text-rose-700 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">${esc(o.badge)}</span>
+          <span class="text-xs font-extrabold text-emerald-700">🟢 ${o.seatsLeft} Seats Left</span>
         </div>
-        <h3 class="text-lg font-extrabold text-slate-900 mt-2">${esc(c.instituteName)}</h3>
-        ${c.feeRange ? `<p class="text-xs font-bold text-emerald-700 mt-1">Fee: ${esc(c.feeRange)}</p>` : ''}
-        ${c.batchInfo ? `<p class="text-xs text-slate-500 mt-0.5">Batches: ${esc(c.batchInfo)}</p>` : ''}
-        <p class="text-sm text-slate-600 mt-2 line-clamp-3">${esc(c.admissionGuide)}</p>
-        ${c.specialOffer ? `<p class="mt-2 text-xs bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-1.5 rounded-lg font-semibold">🎁 ${esc(c.specialOffer)}</p>` : ''}
-        <button onclick="inquireFor('${esc(c.instituteName)} (${esc(c.examType)})')" class="mt-auto pt-3 w-full">
-          <span class="block w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-xs transition mt-3">Free Admission Guidance Lein</span>
-        </button>
+        <h3 class="text-lg font-extrabold text-slate-900 mt-2">${esc(o.title)}</h3>
+        <p class="text-xs text-slate-600 mt-1 flex-1">${esc(o.subtitle)}</p>
+        <div class="mt-3 flex items-center justify-between">
+          <div>
+            ${o.originalPrice ? `<span class="text-xs line-through text-slate-400 mr-1">${esc(o.originalPrice)}</span>` : ''}
+            <span class="text-lg font-extrabold text-emerald-700">₹${o.offerPrice}</span>
+          </div>
+          <button onclick="openBookingForOffer('${o._id}')" class="bg-amber-400 hover:bg-amber-300 text-slate-900 font-extrabold px-4 py-2 rounded-xl text-xs shadow">Book Offer Seat</button>
+        </div>
       </div>
     </div>
-  `).join('');
+  `;
+}
+
+function renderOffers() {
+  const list = siteData.offers || [];
+  document.getElementById('offers-grid').innerHTML = list.length ? list.map(offerCardHtml).join('') : `<p class="col-span-full text-center text-slate-500">Abhi koi offer nahi hai.</p>`;
+}
+
+function renderCoaching(examType) {
+  const list = (siteData.coaching || []).filter(c => examType === 'All' || c.examType === examType);
+  document.getElementById('coaching-grid').innerHTML = list.length ? list.map(c => `
+    <div class="bg-white rounded-2xl border border-indigo-100 shadow-sm overflow-hidden flex flex-col">
+      ${c.videoUrl ? `<div class="aspect-video bg-black">${renderVideoHtml(c.videoUrl)}</div>` : `<img src="${esc(fixImg(c.imageUrl))}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'" class="w-full h-48 object-cover bg-slate-200" />`}
+      <div class="p-5 flex-1 flex flex-col">
+        <div class="flex justify-between items-center text-xs">
+          <span class="font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">${esc(c.examType)}</span>
+          <span class="text-slate-500"><i class="fa-solid fa-location-dot mr-1"></i>${esc(c.area)}</span>
+        </div>
+        <h3 class="text-xl font-extrabold text-slate-900 mt-2">${esc(c.instituteName)}</h3>
+        ${c.feeRange ? `<p class="text-xs font-bold text-emerald-700 mt-1">Fee: ${esc(c.feeRange)}</p>` : ''}
+        ${c.batchInfo ? `<p class="text-xs text-slate-500">Batches: ${esc(c.batchInfo)}</p>` : ''}
+        <p class="text-sm text-slate-600 mt-2 flex-1">${esc(c.admissionGuide)}</p>
+        ${c.specialOffer ? `<p class="mt-2 text-xs bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1.5 rounded-lg font-bold">🎁 ${esc(c.specialOffer)}</p>` : ''}
+        <div class="mt-4 flex gap-2">
+          <button onclick="inquireFor('${esc(c.instituteName)} (${esc(c.examType)})')" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-xs">Free Counseling</button>
+          <button onclick="openBookingGeneric('${esc(c.instituteName)} Admission Seat', ${c.bookingAmount || 500})" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs">Book Counseling Seat</button>
+        </div>
+      </div>
+    </div>
+  `).join('') : `<p class="col-span-full text-center text-slate-500 py-8">Koi coaching guide nahi mila.</p>`;
 }
 
 document.querySelectorAll('.coaching-filter-btn').forEach(btn => {
   btn.addEventListener('click', () => {
-    document.querySelectorAll('.coaching-filter-btn').forEach(b => {
-      b.className = 'coaching-filter-btn px-4 py-2 rounded-full text-xs sm:text-sm font-bold bg-white text-slate-700 border border-slate-200';
-    });
+    document.querySelectorAll('.coaching-filter-btn').forEach(b => b.className = 'coaching-filter-btn px-4 py-2 rounded-full text-xs sm:text-sm font-bold bg-white text-slate-700 border');
     btn.className = 'coaching-filter-btn px-4 py-2 rounded-full text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow';
     renderCoaching(btn.dataset.exam);
   });
 });
 
-// Social Updates Feed
-function renderPosts() {
-  const grid = document.getElementById('posts-grid');
-  const list = siteData.posts || [];
-  if (!list.length) {
-    grid.innerHTML = `<p class="col-span-full text-center text-slate-500 py-6 text-sm">Abhi koi update post nahi hai.</p>`;
+// ==================== AUTO-SLIDING RECTANGLE GALLERY ====================
+function renderAutoGallery() {
+  const items = siteData.gallery || [];
+  if (!items.length) {
+    const emptyHtml = `<p class="text-xs text-slate-500 px-4">Admin Panel se Gallery photos add karein — yahan auto-slide hongi!</p>`;
+    document.getElementById('home-gallery-marquee').innerHTML = emptyHtml;
+    document.getElementById('gallery-auto-strip').innerHTML = emptyHtml;
     return;
   }
-  grid.innerHTML = list.map(p => `
+  const doubled = [...items, ...items];
+  const cardsHtml = doubled.map((img, i) => `
+    <div onclick="openLightboxByUrl('${esc(img.imageUrl)}', '${esc(img.title)}')" class="w-60 sm:w-64 shrink-0 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden cursor-pointer hover:shadow-lg transition">
+      <div class="aspect-[4/3] bg-slate-200 overflow-hidden">
+        <img src="${esc(fixImg(img.imageUrl))}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'" class="w-full h-full object-cover" />
+      </div>
+      <div class="p-3 bg-white">
+        <p class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">${esc(img.title)}</p>
+        <p class="text-[11px] text-indigo-600 font-semibold">${esc(img.category)}</p>
+      </div>
+    </div>
+  `).join('');
+
+  document.getElementById('home-gallery-marquee').innerHTML = cardsHtml;
+  document.getElementById('gallery-auto-strip').innerHTML = cardsHtml;
+}
+
+window.renderGallery = function (activeCat) {
+  const items = siteData.gallery || [];
+  const categories = ['All', ...new Set(items.map(i => i.category).filter(Boolean))];
+  document.getElementById('gallery-filters').innerHTML = categories.map(cat => `
+    <button onclick="renderGallery('${esc(cat)}')" class="px-3.5 py-1.5 rounded-full text-xs font-bold ${cat === activeCat ? 'bg-indigo-600 text-white shadow' : 'bg-white text-slate-700 border'}">${esc(cat)}</button>
+  `).join('');
+
+  currentGalleryList = activeCat === 'All' ? items : items.filter(i => i.category === activeCat);
+  const grid = document.getElementById('gallery-grid');
+  if (!currentGalleryList.length) {
+    grid.innerHTML = `<p class="col-span-full text-center text-slate-500 py-6 text-sm">Koi photo nahi hai.</p>`;
+    return;
+  }
+  grid.innerHTML = currentGalleryList.map((img, idx) => `
+    <div onclick="openLightbox(${idx})" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden cursor-pointer hover:shadow-lg transition">
+      <div class="aspect-[4/3] bg-slate-200 overflow-hidden">
+        <img src="${esc(fixImg(img.imageUrl))}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'" class="w-full h-full object-cover hover:scale-105 transition duration-300" />
+      </div>
+      <div class="p-3">
+        <p class="text-sm font-extrabold text-slate-900 truncate">${esc(img.title)}</p>
+        <p class="text-xs text-indigo-600 font-semibold">${esc(img.category)}</p>
+        ${img.description ? `<p class="text-xs text-slate-500 mt-1 line-clamp-2">${esc(img.description)}</p>` : ''}
+      </div>
+    </div>
+  `).join('');
+};
+
+window.openLightboxByUrl = function (url, title) {
+  const idx = (siteData.gallery || []).findIndex(g => g.imageUrl === url && g.title === title);
+  currentGalleryList = siteData.gallery || [];
+  openLightbox(idx >= 0 ? idx : 0);
+};
+
+window.openLightbox = function (idx) {
+  if (!currentGalleryList.length) return;
+  currentLightboxIndex = (idx + currentGalleryList.length) % currentGalleryList.length;
+  const item = currentGalleryList[currentLightboxIndex];
+  document.getElementById('lightbox-img').src = fixImg(item.imageUrl);
+  document.getElementById('lightbox-title').textContent = item.title || '';
+  document.getElementById('lightbox-desc').textContent = item.description || '';
+  document.getElementById('lightbox-counter').textContent = `${currentLightboxIndex + 1} / ${currentGalleryList.length}`;
+  document.getElementById('lightbox-modal').classList.remove('hidden');
+};
+document.getElementById('lightbox-prev').onclick = () => openLightbox(currentLightboxIndex - 1);
+document.getElementById('lightbox-next').onclick = () => openLightbox(currentLightboxIndex + 1);
+document.getElementById('close-lightbox').onclick = () => document.getElementById('lightbox-modal').classList.add('hidden');
+
+// ==================== SOCIAL UPDATES FEED (IMAGES & VIDEOS) ====================
+function renderPosts() {
+  const list = siteData.posts || [];
+  document.getElementById('posts-grid').innerHTML = list.length ? list.map(p => `
     <article class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-      ${p.mediaUrl ? `<img src="${esc(fixImg(p.mediaUrl))}" onerror="this.style.display='none'" class="w-full h-44 object-cover bg-slate-100" />` : ''}
+      ${p.mediaUrl ? (p.mediaType === 'video' ? `<div class="aspect-video bg-black">${renderVideoHtml(p.mediaUrl)}</div>` : `<img src="${esc(fixImg(p.mediaUrl))}" onerror="this.style.display='none'" class="w-full h-48 object-cover" />`) : ''}
       <div class="p-5 flex-1 flex flex-col">
-        <div class="flex items-center justify-between text-xs mb-2">
+        <div class="flex justify-between text-xs mb-2">
           <span class="bg-rose-100 text-rose-700 font-bold px-2.5 py-0.5 rounded-full">${esc(p.tag || 'Update')}</span>
           <span class="text-slate-400">${new Date(p.createdAt).toLocaleDateString()}</span>
         </div>
         <h3 class="font-extrabold text-slate-900 text-base">${esc(p.title)}</h3>
-        <p class="text-sm text-slate-600 mt-2 leading-relaxed flex-1">${esc(p.content)}</p>
-        <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-          <button onclick="likePost('${p._id}', this)" class="text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 rounded-lg transition">
-            <i class="fa-solid fa-heart mr-1"></i> <span class="like-count">${p.likes || 0}</span> Likes
-          </button>
-          <button onclick="shareText('${esc(p.title)} - ${esc(p.content)}')" class="text-xs font-bold text-slate-600 hover:text-indigo-600">
-            <i class="fa-solid fa-share-nodes mr-1"></i> Share
-          </button>
+        <p class="text-sm text-slate-600 mt-2 flex-1">${esc(p.content)}</p>
+        <div class="mt-4 pt-3 border-t flex justify-between items-center">
+          <button onclick="likePost('${p._id}', this)" class="text-xs font-bold text-rose-600 bg-rose-50 px-3 py-1.5 rounded-lg"><i class="fa-solid fa-heart mr-1"></i> <span class="like-count">${p.likes || 0}</span> Likes</button>
+          <button onclick="shareText('${esc(p.title)}')" class="text-xs font-bold text-slate-600"><i class="fa-solid fa-share-nodes mr-1"></i> Share</button>
         </div>
       </div>
     </article>
-  `).join('');
+  `).join('') : `<p class="col-span-full text-center text-slate-500">Koi update nahi hai.</p>`;
 }
 
 window.likePost = async function (id, btn) {
@@ -347,225 +501,358 @@ window.likePost = async function (id, btn) {
 };
 
 window.shareText = function (text) {
-  const shareUrl = window.location.href;
-  if (navigator.share) {
-    navigator.share({ title: 'TOPPER Kanpur', text, url: shareUrl }).catch(() => {});
-  } else {
-    window.open(`https://wa.me/?text=${encodeURIComponent(text + '\n' + shareUrl)}`, '_blank');
-  }
+  const url = window.location.href;
+  if (navigator.share) navigator.share({ title: 'TOPPER Kanpur', text, url }).catch(() => {});
+  else window.open(`https://wa.me/?text=${encodeURIComponent(text + '\n' + url)}`, '_blank');
 };
 
-// Gallery + Slider Lightbox
-window.renderGallery = function (activeCat) {
-  const items = siteData.gallery || [];
-  const categories = ['All', ...new Set(items.map(i => i.category).filter(Boolean))];
-  document.getElementById('gallery-filters').innerHTML = categories.map(cat => `
-    <button onclick="renderGallery('${esc(cat)}')" class="px-3.5 py-1.5 rounded-full text-xs font-bold transition ${cat === activeCat ? 'bg-indigo-600 text-white shadow' : 'bg-white text-slate-700 border border-slate-200'}">
-      ${esc(cat)}
-    </button>
-  `).join('');
-
-  currentGalleryList = activeCat === 'All' ? items : items.filter(i => i.category === activeCat);
-  const grid = document.getElementById('gallery-grid');
-  if (!currentGalleryList.length) {
-    grid.innerHTML = `<p class="col-span-full text-center text-slate-500 py-6 text-sm">Abhi is category me koi photo nahi hai.</p>`;
-    return;
-  }
-
-  grid.innerHTML = currentGalleryList.map((img, idx) => `
-    <div onclick="openLightbox(${idx})" class="group relative rounded-2xl overflow-hidden bg-slate-200 aspect-square cursor-pointer shadow-sm">
-      <img src="${esc(fixImg(img.imageUrl))}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'" alt="${esc(img.title)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
-      <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-3">
-        <p class="text-white text-xs font-bold truncate">${esc(img.title)}</p>
-        <p class="text-slate-300 text-[10px]">${esc(img.category)}</p>
-      </div>
-    </div>
-  `).join('');
-};
-
-window.openLightbox = function (idx) {
-  if (!currentGalleryList.length) return;
-  currentLightboxIndex = (idx + currentGalleryList.length) % currentGalleryList.length;
-  const item = currentGalleryList[currentLightboxIndex];
-  document.getElementById('lightbox-img').src = fixImg(item.imageUrl);
-  document.getElementById('lightbox-title').textContent = item.title || '';
-  document.getElementById('lightbox-desc').textContent = item.description || '';
-  document.getElementById('lightbox-counter').textContent = `${currentLightboxIndex + 1} / ${currentGalleryList.length}`;
-  document.getElementById('lightbox-modal').classList.remove('hidden');
-};
-
-document.getElementById('lightbox-prev').onclick = () => openLightbox(currentLightboxIndex - 1);
-document.getElementById('lightbox-next').onclick = () => openLightbox(currentLightboxIndex + 1);
-document.getElementById('close-lightbox').onclick = () => document.getElementById('lightbox-modal').classList.add('hidden');
-
-// Reviews
+// ==================== REVIEWS, FAQ & CONTACT ====================
 function renderReviews() {
-  const grid = document.getElementById('reviews-grid');
   const list = siteData.reviews || [];
-  if (!list.length) {
-    grid.innerHTML = `<p class="col-span-full text-center text-slate-500 text-sm">Abhi koi review add nahi hai.</p>`;
-    return;
-  }
-  grid.innerHTML = list.map(r => `
-    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
-      <div>
-        <div class="text-amber-400 text-sm mb-2">${'★'.repeat(r.rating || 5)}</div>
-        <p class="text-slate-700 text-sm italic">"${esc(r.comment)}"</p>
-      </div>
-      <div class="flex items-center gap-3 mt-4 pt-3 border-t border-slate-100">
-        <div class="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 font-extrabold flex items-center justify-center overflow-hidden shrink-0">
+  document.getElementById('home-reviews-grid').innerHTML = list.map(r => `
+    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+      <div class="text-amber-400 text-sm mb-2">${'★'.repeat(r.rating || 5)}</div>
+      <p class="text-slate-700 text-sm italic">"${esc(r.comment)}"</p>
+      <div class="flex items-center gap-3 mt-4 pt-3 border-t">
+        <div class="w-9 h-9 rounded-full bg-indigo-100 text-indigo-700 font-extrabold flex items-center justify-center overflow-hidden">
           ${r.photoUrl ? `<img src="${esc(fixImg(r.photoUrl))}" class="w-full h-full object-cover" />` : esc((r.studentName || 'S')[0].toUpperCase())}
         </div>
-        <div>
-          <p class="font-bold text-sm text-slate-900">${esc(r.studentName)}</p>
-          <p class="text-[11px] text-slate-500">${esc(r.tag)}</p>
-        </div>
+        <div><p class="font-bold text-xs text-slate-900">${esc(r.studentName)}</p><p class="text-[10px] text-slate-500">${esc(r.tag)}</p></div>
       </div>
     </div>
   `).join('');
 }
 
-// FAQ
 function renderFAQs() {
   const list = siteData.faqs || [];
-  const box = document.getElementById('faq-list');
-  if (!list.length) {
-    box.innerHTML = `<p class="text-center text-slate-500">Koi FAQ available nahi hai.</p>`;
-    return;
-  }
-  box.innerHTML = list.map((f, idx) => `
-    <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-      <button onclick="toggleFAQ(${idx})" class="w-full text-left p-4 sm:p-5 font-bold text-slate-900 flex items-center justify-between gap-4 hover:bg-slate-50">
-        <span class="text-sm sm:text-base">${esc(f.question)}</span>
-        <i id="faq-icon-${idx}" class="fa-solid fa-chevron-down text-indigo-600 transition-transform"></i>
+  document.getElementById('faq-list').innerHTML = list.map((f, idx) => `
+    <div class="bg-white rounded-2xl border overflow-hidden">
+      <button onclick="toggleFAQ(${idx})" class="w-full text-left p-4 font-bold text-slate-900 flex justify-between items-center text-sm">
+        <span>${esc(f.question)}</span><i id="faq-icon-${idx}" class="fa-solid fa-chevron-down text-indigo-600"></i>
       </button>
-      <div id="faq-ans-${idx}" class="hidden px-4 sm:px-5 pb-4 text-sm text-slate-600 border-t border-slate-100 pt-3">${esc(f.answer)}</div>
+      <div id="faq-ans-${idx}" class="hidden px-4 pb-4 text-sm text-slate-600 border-t pt-3">${esc(f.answer)}</div>
     </div>
   `).join('');
 }
-
-window.toggleFAQ = function (idx) {
+window.toggleFAQ = (idx) => {
   document.getElementById(`faq-ans-${idx}`).classList.toggle('hidden');
   document.getElementById(`faq-icon-${idx}`).classList.toggle('rotate-180');
 };
 
 function populateInquiryServices() {
   const select = document.getElementById('inq-service');
-  const serviceNames = (siteData.services || []).map(s => s.name);
-  const coachingNames = (siteData.coaching || []).map(c => `${c.instituteName} (${c.examType})`);
-  const allOptions = ['General Inquiry', ...serviceNames, ...coachingNames, 'Other / Support'];
-  select.innerHTML = allOptions.map(opt => `<option value="${esc(opt)}">${esc(opt)}</option>`).join('');
+  const opts = ['General Inquiry', ...(siteData.services || []).map(s => s.name), ...(siteData.coaching || []).map(c => `${c.instituteName} (${c.examType})`), 'Support / Help'];
+  select.innerHTML = opts.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join('');
 }
 
 window.inquireFor = function (serviceName) {
+  routeNav(null, '/contact');
   const select = document.getElementById('inq-service');
   if (![...select.options].some(o => o.value === serviceName)) {
     const opt = document.createElement('option');
-    opt.value = serviceName;
-    opt.textContent = serviceName;
+    opt.value = serviceName; opt.textContent = serviceName;
     select.appendChild(opt);
   }
   select.value = serviceName;
-  document.getElementById('detail-modal').classList.add('hidden');
-  document.getElementById('contact').scrollIntoView({ behavior: 'smooth' });
 };
 
-// Multi-image Service Modal
-function setModalImage(idx) {
-  if (!modalImages.length) return;
-  modalImageIndex = (idx + modalImages.length) % modalImages.length;
-  document.getElementById('modal-img').src = fixImg(modalImages[modalImageIndex]);
+// ==================== UPI QR SEAT BOOKING ====================
+function openBookingModal({ serviceId = '', offerId = '', type = 'Seat Booking', title, amount }) {
+  const s = siteData.settings || {};
+  const upiId = s.upiId || 'topperkanpur@upi';
+  const amt = Number(amount) || Number(s.defaultBookingAmount) || 500;
+
+  document.getElementById('book-service-id').value = serviceId;
+  document.getElementById('book-offer-id').value = offerId;
+  document.getElementById('book-type').value = type;
+  document.getElementById('book-service-name').textContent = title;
+  document.getElementById('book-amount-badge').textContent = `Booking Amount: ₹${amt}`;
+
+  const qrImg = document.getElementById('book-qr-img');
+  if (s.paymentQrUrl) {
+    qrImg.src = fixImg(s.paymentQrUrl);
+    qrImg.classList.remove('hidden');
+  } else {
+    qrImg.classList.add('hidden');
+  }
+  document.getElementById('book-upi-id').textContent = upiId;
+  document.getElementById('book-upi-link').href = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(s.brandName || 'TOPPER')}&am=${amt}&cu=INR&tn=${encodeURIComponent(title)}`;
+
+  document.getElementById('booking-form').classList.remove('hidden');
+  document.getElementById('booking-success-box').classList.add('hidden');
+  document.getElementById('booking-form').reset();
+  document.getElementById('book-screenshot-url').value = '';
+  document.getElementById('book-screenshot-status').textContent = '';
+  document.getElementById('booking-modal').dataset.amount = amt;
+  document.getElementById('booking-modal').classList.remove('hidden');
 }
 
-window.openServiceModal = function (id) {
-  const s = (siteData.services || []).find(item => item._id === id);
-  if (!s) return;
-  const waNum = cleanPhone(siteData.settings?.whatsapp || siteData.settings?.phone || '919876543210');
+window.openBookingForService = (id) => {
+  const s = (siteData.services || []).find(x => x._id === id);
+  if (s) openBookingModal({ serviceId: s._id, type: 'Seat Booking', title: s.name, amount: s.bookingAmount });
+};
+window.openBookingForOffer = (id) => {
+  const o = (siteData.offers || []).find(x => x._id === id);
+  if (o) openBookingModal({ offerId: o._id, type: 'Offer Booking', title: o.title, amount: o.offerPrice });
+};
+window.openBookingGeneric = (title, amt) => openBookingModal({ type: 'Seat Booking', title, amount: amt });
+document.getElementById('close-booking-modal').onclick = () => document.getElementById('booking-modal').classList.add('hidden');
 
-  modalImages = [...new Set([s.imageUrl, ...(s.galleryImages || [])].filter(Boolean))];
-  if (!modalImages.length) modalImages = [FALLBACK_IMG];
-  setModalImage(0);
-
-  const hasMultiple = modalImages.length > 1;
-  document.getElementById('modal-prev-img').classList.toggle('hidden', !hasMultiple);
-  document.getElementById('modal-next-img').classList.toggle('hidden', !hasMultiple);
-  const thumbs = document.getElementById('modal-thumbs');
-  if (hasMultiple) {
-    thumbs.innerHTML = modalImages.map((img, i) => `
-      <img src="${esc(fixImg(img))}" onclick="setModalImage(${i})" class="w-14 h-12 rounded-lg object-cover cursor-pointer border-2 border-white hover:border-indigo-600 shrink-0" />
-    `).join('');
-    thumbs.classList.remove('hidden');
-  } else {
-    thumbs.classList.add('hidden');
-  }
-
-  document.getElementById('modal-cat').textContent = s.category;
-  const badgeEl = document.getElementById('modal-badge');
-  if (s.badge) {
-    badgeEl.textContent = s.badge;
-    badgeEl.classList.remove('hidden');
-  } else {
-    badgeEl.classList.add('hidden');
-  }
-  document.getElementById('modal-title').textContent = s.name;
-  document.getElementById('modal-price').textContent = s.priceText || '';
-  document.getElementById('modal-desc').textContent = s.fullDesc || s.shortDesc;
-
-  document.getElementById('modal-meta').innerHTML = `
-    ${s.address ? `<p><strong>Address:</strong> ${esc(s.address)}</p>` : ''}
-    ${s.timings ? `<p><strong>Timings:</strong> ${esc(s.timings)}</p>` : ''}
-  `;
-  document.getElementById('modal-features').innerHTML = (s.features || []).map(f =>
-    `<span class="text-xs bg-indigo-50 text-indigo-700 font-semibold px-2.5 py-1 rounded-lg">✓ ${esc(f)}</span>`
-  ).join('');
-
-  document.getElementById('modal-inquire-btn').onclick = () => inquireFor(s.name);
-  document.getElementById('modal-wa-btn').href = `https://wa.me/${waNum}?text=${encodeURIComponent(`Hello TOPPER, mujhe ${s.name} ke baare me jankari chahiye.`)}`;
-  document.getElementById('modal-share-btn').onclick = () => shareText(`${s.name} - ${s.priceText || ''} (${s.address || 'Kanpur'})`);
-  document.getElementById('detail-modal').classList.remove('hidden');
+window.copyUpi = () => {
+  navigator.clipboard?.writeText(document.getElementById('book-upi-id').textContent);
+  alert('UPI ID copied!');
 };
 
-window.setModalImage = setModalImage;
-document.getElementById('modal-prev-img').onclick = () => setModalImage(modalImageIndex - 1);
-document.getElementById('modal-next-img').onclick = () => setModalImage(modalImageIndex + 1);
-document.getElementById('close-detail-modal').onclick = () => document.getElementById('detail-modal').classList.add('hidden');
+window.uploadBookingProof = async (input) => {
+  const file = input.files[0];
+  if (!file) return;
+  const st = document.getElementById('book-screenshot-status');
+  st.textContent = 'Screenshot upload ho raha hai...';
+  const fd = new FormData();
+  fd.append('image', file);
+  try {
+    const res = await fetch('/api/public/upload-proof', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message);
+    document.getElementById('book-screenshot-url').value = data.url;
+    st.textContent = '✅ Screenshot uploaded!';
+  } catch (err) {
+    st.textContent = '❌ Upload fail: ' + err.message;
+  }
+};
 
-// Submit Inquiry / Support
-document.getElementById('inquiry-form').addEventListener('submit', async (e) => {
+function saveMyToken(token) {
+  const arr = JSON.parse(localStorage.getItem('topper_my_tokens') || '[]').filter(t => t !== token);
+  arr.unshift(token);
+  localStorage.setItem('topper_my_tokens', JSON.stringify(arr.slice(0, 5)));
+}
+
+document.getElementById('booking-form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const btn = document.getElementById('inq-submit-btn');
-  const feedback = document.getElementById('inq-feedback');
-  btn.disabled = true;
-  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Bhej rahe hain...';
-
-  const payload = {
-    name: document.getElementById('inq-name').value.trim(),
-    phone: document.getElementById('inq-phone').value.trim(),
-    type: document.getElementById('inq-type').value,
-    serviceInterested: document.getElementById('inq-service').value,
-    message: document.getElementById('inq-message').value.trim()
-  };
-
+  const btn = document.getElementById('book-submit-btn');
+  btn.disabled = true; btn.textContent = 'Submitting...';
   try {
     const res = await fetch('/api/public/inquiry', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
+      body: JSON.stringify({
+        name: document.getElementById('book-name').value.trim(),
+        phone: document.getElementById('book-phone').value.trim(),
+        serviceId: document.getElementById('book-service-id').value || null,
+        offerId: document.getElementById('book-offer-id').value || null,
+        serviceInterested: document.getElementById('book-service-name').textContent,
+        type: document.getElementById('book-type').value,
+        message: document.getElementById('book-msg').value.trim(),
+        payment: {
+          amount: Number(document.getElementById('booking-modal').dataset.amount) || 500,
+          utrNumber: document.getElementById('book-utr').value.trim(),
+          screenshotUrl: document.getElementById('book-screenshot-url').value
+        }
+      })
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.message || 'Error');
-    feedback.className = 'p-3 rounded-xl text-sm font-semibold text-center bg-emerald-100 text-emerald-800';
-    feedback.textContent = '✅ ' + data.message;
-    feedback.classList.remove('hidden');
-    e.target.reset();
+    if (!res.ok) throw new Error(data.message);
+    saveMyToken(data.token);
+    document.getElementById('booking-form').classList.add('hidden');
+    document.getElementById('booked-token-display').textContent = data.token;
+    document.getElementById('booking-success-box').classList.remove('hidden');
+    document.getElementById('go-track-booked-btn').onclick = () => {
+      document.getElementById('booking-modal').classList.add('hidden');
+      activeTrackQuery = data.token;
+      routeNav(null, '/track');
+      searchToken(data.token);
+    };
   } catch (err) {
-    feedback.className = 'p-3 rounded-xl text-sm font-semibold text-center bg-red-100 text-red-700';
-    feedback.textContent = '❌ ' + err.message;
-    feedback.classList.remove('hidden');
+    alert(err.message);
   } finally {
-    btn.disabled = false;
-    btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Request Submit Karein';
+    btn.disabled = false; btn.textContent = 'Confirm Booking & Get Token';
   }
 });
+
+// Inquiry Form (/contact)
+document.getElementById('inquiry-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('inq-submit-btn');
+  const fb = document.getElementById('inq-feedback');
+  btn.disabled = true; btn.textContent = 'Sending...';
+  try {
+    const res = await fetch('/api/public/inquiry', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: document.getElementById('inq-name').value.trim(),
+        phone: document.getElementById('inq-phone').value.trim(),
+        type: document.getElementById('inq-type').value,
+        serviceInterested: document.getElementById('inq-service').value,
+        message: document.getElementById('inq-message').value.trim()
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message);
+    saveMyToken(data.token);
+    fb.className = 'p-4 rounded-xl text-sm font-bold text-center bg-emerald-100 text-emerald-900 space-y-2';
+    fb.innerHTML = `<p>✅ Request Submit Ho Gayi! Token: <strong class="text-indigo-700">${esc(data.token)}</strong></p>
+      <button type="button" onclick="openToken('${esc(data.token)}')" class="bg-indigo-600 text-white px-4 py-1.5 rounded-lg text-xs">Track & Live Chat →</button>`;
+    fb.classList.remove('hidden');
+    e.target.reset();
+  } catch (err) {
+    fb.className = 'p-3 rounded-xl text-sm font-bold text-center bg-red-100 text-red-700';
+    fb.textContent = '❌ ' + err.message;
+    fb.classList.remove('hidden');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Request Submit Karein';
+  }
+});
+
+// ==================== TOKEN TRACKER & REAL-TIME LIVE CHAT ====================
+window.quickTrackFromHome = () => {
+  const val = document.getElementById('home-track-input').value.trim();
+  if (!val) return alert('Token ya Phone number daalein');
+  activeTrackQuery = val;
+  routeNav(null, '/track');
+  searchToken(val);
+};
+
+window.openToken = (tok) => {
+  activeTrackQuery = tok;
+  routeNav(null, '/track');
+  searchToken(tok);
+};
+
+function renderRecentTokens() {
+  const arr = JSON.parse(localStorage.getItem('topper_my_tokens') || '[]');
+  const bar = document.getElementById('recent-tokens-bar');
+  if (!arr.length) { bar.classList.add('hidden'); return; }
+  bar.innerHTML = `<span class="font-bold text-slate-500">Recent Tokens:</span> ` +
+    arr.map(t => `<button onclick="searchToken('${esc(t)}')" class="bg-indigo-50 text-indigo-700 font-bold px-2.5 py-1 rounded-lg border border-indigo-200">${esc(t)}</button>`).join('');
+  bar.classList.remove('hidden');
+}
+
+window.searchToken = async function (overrideQuery = null, silent = false) {
+  const q = (overrideQuery || document.getElementById('track-input').value).trim();
+  if (!q) return;
+  activeTrackQuery = q;
+  document.getElementById('track-input').value = q;
+
+  try {
+    const res = await fetch(`/api/public/track/${encodeURIComponent(q)}`);
+    const data = await res.json();
+    const tickets = data.tickets || [];
+    const container = document.getElementById('track-results');
+
+    if (!tickets.length) {
+      if (!silent) container.innerHTML = `<div class="bg-white p-6 rounded-2xl border text-center text-slate-500 text-sm">Koi Token ya Request nahi mili. Sahi Token (e.g. TOP-1042) ya Phone check karein.</div>`;
+      return;
+    }
+
+    if (!silent) {
+      container.innerHTML = tickets.map(t => ticketCardHtml(t)).join('');
+      tickets.forEach(t => {
+        const box = document.getElementById(`chat-msgs-${t.token}`);
+        if (box) box.scrollTop = box.scrollHeight;
+      });
+    } else {
+      // Silent update sirf chat aur status update karega taaki typing na ruke!
+      tickets.forEach(t => {
+        const chatBox = document.getElementById(`chat-msgs-${t.token}`);
+        const statusBox = document.getElementById(`status-box-${t.token}`);
+        if (chatBox) {
+          const newHtml = chatMessagesHtml(t.messages || []);
+          if (chatBox.dataset.count != (t.messages || []).length) {
+            chatBox.innerHTML = newHtml;
+            chatBox.dataset.count = (t.messages || []).length;
+            chatBox.scrollTop = chatBox.scrollHeight;
+          }
+        }
+        if (statusBox) statusBox.innerHTML = statusStepperHtml(t);
+      });
+    }
+
+    if (trackPollTimer) clearInterval(trackPollTimer);
+    trackPollTimer = setInterval(() => {
+      if (!document.getElementById('view-track').classList.contains('hidden') && activeTrackQuery) {
+        searchToken(activeTrackQuery, true);
+      }
+    }, 5000);
+  } catch (err) {}
+};
+
+function statusStepperHtml(t) {
+  const s = t.status;
+  const step2 = ['Under Review', 'Approved', 'Resolved', 'Rejected'].includes(s);
+  const step3 = ['Approved', 'Resolved'].includes(s);
+  const rejected = s === 'Rejected';
+  return `
+    <div class="grid grid-cols-3 gap-2 text-center text-[11px] font-bold">
+      <div class="p-2 rounded-xl bg-emerald-100 text-emerald-800">✓ 1. Submitted</div>
+      <div class="p-2 rounded-xl ${step2 ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-400'}">${step2 ? '✓' : '○'} 2. Under Review</div>
+      <div class="p-2 rounded-xl ${rejected ? 'bg-rose-100 text-rose-800' : step3 ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-400'}">
+        ${rejected ? '✕ Rejected' : step3 ? `✓ ${esc(s)}` : '○ 3. Approval'}
+      </div>
+    </div>
+    ${t.adminRemark ? `<div class="mt-2 bg-amber-50 border border-amber-200 text-amber-900 text-xs p-2.5 rounded-xl font-semibold"><strong>Admin Note:</strong> ${esc(t.adminRemark)}</div>` : ''}
+    ${t.payment && t.payment.paymentStatus !== 'None' ? `<div class="mt-2 text-xs font-bold text-slate-700">💳 Payment: ₹${t.payment.amount} (UTR: ${esc(t.payment.utrNumber)}) — <span class="${t.payment.paymentStatus === 'Verified' ? 'text-emerald-600' : 'text-amber-600'}">${esc(t.payment.paymentStatus)}</span></div>` : ''}
+  `;
+}
+
+function chatMessagesHtml(msgs) {
+  if (!msgs.length) return `<p class="text-center text-xs text-slate-400 py-4">Chat shuru karne ke liye message likhein...</p>`;
+  return msgs.map(m => `
+    <div class="flex ${m.sender === 'user' ? 'justify-end' : 'justify-start'}">
+      <div class="max-w-[80%] px-3.5 py-2 rounded-2xl text-xs sm:text-sm ${m.sender === 'user' ? 'bg-indigo-600 text-white rounded-br-none' : 'bg-white border border-slate-200 text-slate-800 rounded-bl-none'}">
+        <p class="font-bold text-[10px] opacity-75 mb-0.5">${m.sender === 'user' ? 'You' : 'TOPPER Admin'}</p>
+        <p>${esc(m.text)}</p>
+      </div>
+    </div>
+  `).join('');
+}
+
+function ticketCardHtml(t) {
+  return `
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-md overflow-hidden">
+      <div class="p-5 border-b bg-slate-50 flex flex-wrap justify-between items-center gap-2">
+        <div>
+          <span class="bg-indigo-600 text-white text-xs font-extrabold px-3 py-1 rounded-full">${esc(t.token)}</span>
+          <h4 class="font-extrabold text-slate-900 mt-2">${esc(t.serviceInterested)} (${esc(t.type)})</h4>
+          <p class="text-xs text-slate-500">${esc(t.name)} • ${esc(t.phone)}</p>
+        </div>
+        <span class="text-xs font-bold text-slate-400">${new Date(t.createdAt).toLocaleString()}</span>
+      </div>
+      <div id="status-box-${esc(t.token)}" class="p-5 border-b">${statusStepperHtml(t)}</div>
+      <div class="p-4 bg-slate-100">
+        <p class="text-xs font-extrabold text-slate-700 mb-2"><i class="fa-solid fa-comments text-emerald-600 mr-1"></i> Live Chat with TOPPER Admin</p>
+        <div id="chat-msgs-${esc(t.token)}" data-count="${(t.messages || []).length}" class="h-56 overflow-y-auto space-y-2 p-2 bg-slate-50 rounded-2xl border mb-3">
+          ${chatMessagesHtml(t.messages || [])}
+        </div>
+        <form onsubmit="sendChatMsg(event, '${esc(t.token)}')" class="flex gap-2">
+          <input type="text" id="chat-input-${esc(t.token)}" required placeholder="Apna message likhein..." class="flex-1 px-4 py-2.5 rounded-xl border text-sm bg-white outline-none" />
+          <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-2.5 rounded-xl text-sm">Send</button>
+        </form>
+      </div>
+    </div>
+  `;
+}
+
+window.sendChatMsg = async function (e, tok) {
+  e.preventDefault();
+  const input = document.getElementById(`chat-input-${tok}`);
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  try {
+    const res = await fetch(`/api/public/tickets/${encodeURIComponent(tok)}/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text })
+    });
+    const data = await res.json();
+    if (res.ok) {
+      const box = document.getElementById(`chat-msgs-${tok}`);
+      box.innerHTML = chatMessagesHtml(data.messages);
+      box.dataset.count = data.messages.length;
+      box.scrollTop = box.scrollHeight;
+    }
+  } catch (err) {}
+};
 
 loadWebsite();
